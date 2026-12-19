@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#020b18"><link rel="icon" href="data:,">
+<title>KICHI OS V1</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--cyan:#22d3ee;--blue:#2563eb;--glass:rgba(4,18,36,.72);--line:rgba(34,211,238,.55);--txt:#eaf7ff;--mut:#9fc6dc;--eye:0px;--blur:0px;--lens:1}
+html,body{margin:0;height:100%;overflow:hidden;background:#020b18;color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:36px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#env,#camL,#camR{position:fixed;inset:0;width:100%;height:100%}
+#env{background:radial-gradient(900px 500px at 70% 15%,#155e8a55,transparent),linear-gradient(160deg,#041a33,#020814 60%,#03182b);transition:background .5s}
+#env.living{background:linear-gradient(180deg,#2b2118 0 55%,#171008 56%),radial-gradient(600px 300px at 50% 40%,#ffcf8a33,transparent)}
+#env.tech{background:radial-gradient(700px 380px at 50% 20%,#0ea5e955,transparent),repeating-linear-gradient(90deg,#06263f 0 2px,transparent 2px 90px),linear-gradient(#03182b,#010711)}
+#env.mountain{background:linear-gradient(180deg,#7dd3fc 0 42%,#e0f2fe 43%,#14532d 44% 70%,#052e16)}
+#env.space{background:radial-gradient(2px 2px at 20% 30%,#fff,transparent),radial-gradient(2px 2px at 75% 20%,#fff,transparent),radial-gradient(3px 3px at 60% 65%,#bae6fd,transparent),radial-gradient(800px 500px at 80% 90%,#1d4ed866,transparent),#01030a}
+#camL,#camR{object-fit:cover;display:none;filter:blur(var(--blur))}
+body.cam #camL{display:block}body.cam.dual #camR{display:block}
+body.dual #camL{width:50%;transform:translateX(calc(var(--eye)*-1))}
+body.dual #camR{left:50%;width:50%;transform:translateX(var(--eye))}
+#stage,#eyeR{position:fixed;top:0;height:100%;width:100%;overflow:hidden;transform:scale(var(--lens));border-radius:18px}
+body.dual #stage{width:50%;transform:translateX(calc(var(--eye)*-1)) scale(var(--lens))}
+#eyeR{display:none;left:50%;width:50%;pointer-events:none;transform:translateX(var(--eye)) scale(var(--lens))}
+body.dual #eyeR{display:block}
+#world{position:absolute;inset:0;will-change:transform}
+.glass{background:linear-gradient(145deg,rgba(14,60,96,.55),var(--glass));border:1px solid var(--line);border-radius:20px;box-shadow:0 0 0 1px #22d3ee22,0 18px 50px #000a,0 0 28px #0891b244;backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px)}
+#status{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:14px;align-items:center;padding:7px 16px;border-radius:999px;font-size:13px;white-space:nowrap;max-width:96%}
+#status b{letter-spacing:.14em;color:#a5f3fc}.dot{width:8px;height:8px;border-radius:50%;background:#34d399;box-shadow:0 0 10px #34d399;display:inline-block}
+#menu{position:absolute;z-index:20;left:50%;top:52%;transform:translate(-50%,-50%);width:min(860px,94%);max-height:76%;display:flex;flex-direction:column;padding:14px}
+#menu h1{margin:0;font-size:20px;letter-spacing:.06em}#menu h1 span{color:var(--cyan)}
+.sub{color:var(--mut);font-size:12.5px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.tab,.btn,.chip{background:#082f4d99;border:1px solid #22d3ee55;border-radius:999px;padding:7px 13px;color:var(--txt)}
+.tab.on,.btn.primary{background:linear-gradient(90deg,#0891b2,#2563eb);border-color:#67e8f9;box-shadow:0 0 16px #22d3ee66}
+.btn:active,.tab:active{transform:scale(.97)}
+#search{flex:1;min-width:130px;background:#02101fbb;border:1px solid #22d3ee55;border-radius:999px;padding:8px 14px}
+#grid{display:grid;grid-auto-rows:max-content;align-content:start;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px;overflow:auto;padding:4px;scrollbar-width:thin}
+.app{background:transparent;border:0;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;border-radius:16px;font-size:12.5px}
+.app:hover,.app.gazeTarget{background:#0e4a6e66;box-shadow:inset 0 0 0 1px var(--cyan)}
+.tile{flex:none;width:56px;height:56px;border-radius:17px;display:grid;place-items:center;font-weight:800;font-size:19px;color:#fff;text-shadow:0 1px 4px #0009;box-shadow:0 10px 22px #0008,inset 0 1px 0 #fff7,inset 0 -8px 16px #0004;border:1px solid #ffffff44}
+#dock{position:absolute;z-index:60;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:999px;max-width:97%}
+#dock button{background:#082f4d99;border:1px solid #22d3ee44;border-radius:999px;padding:8px 13px;color:var(--txt);white-space:nowrap}
+#dock button.on{background:linear-gradient(90deg,#0891b2,#2563eb)}
+#orb{width:46px;height:46px;border-radius:50%!important;padding:0!important;background:radial-gradient(circle at 35% 30%,#e0faff,#38bdf8 38%,#1d4ed8 72%,#0b1e5b)!important;box-shadow:0 0 24px #38bdf8;animation:pulse 2.4s infinite}
+@keyframes pulse{50%{box-shadow:0 0 40px #38bdf8;transform:scale(1.07)}}
+body.saver *{animation:none!important;backdrop-filter:none!important}
+.win{position:absolute;z-index:30;width:min(560px,92%);height:min(440px,72%);display:flex;flex-direction:column;overflow:hidden}
+.win.min{height:auto!important}.win.min .body{display:none}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:grab;touch-action:none;background:#041e38aa;border-bottom:1px solid #22d3ee33}
+.bar b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{width:36px;height:36px;border-radius:50%;background:#082f4d;border:1px solid #22d3ee44;color:#fff}
+.body{flex:1;overflow:auto;padding:14px;min-height:0}
+.resize{position:absolute;right:2px;bottom:2px;width:30px;height:30px;cursor:nwse-resize;touch-action:none;border-right:3px solid var(--cyan);border-bottom:3px solid var(--cyan);border-radius:0 0 16px 0}
+.body iframe{width:100%;height:100%;min-height:260px;border:0;border-radius:12px;background:#fff}
+.field{width:100%;background:#02101fcc;border:1px solid #22d3ee55;border-radius:12px;padding:10px;margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grow{flex:1}
+label.sl{display:block;margin:12px 0}label.sl input{width:100%;accent-color:var(--cyan)}
+table{width:100%;border-collapse:collapse}td{padding:8px;border-bottom:1px solid #22d3ee22}.ok{color:#6ee7b7}.no{color:#fca5a5}.mid{color:#fde68a}
+#toast{position:absolute;z-index:90;left:50%;bottom:96px;transform:translateX(-50%);padding:10px 16px;border-radius:16px;display:none;width:max-content;max-width:88%;text-align:center;font-size:13.5px}
+#reticle{position:absolute;z-index:80;left:50%;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;display:none;place-items:center;background:conic-gradient(var(--cyan) var(--p,0%),transparent 0);border:2px solid #e0faff}
+#reticle:after{content:"";width:6px;height:6px;background:#fff;border-radius:50%}
+body.gaze #reticle{display:grid}
+#cursor{position:absolute;z-index:85;width:22px;height:22px;border:2px solid #fff;border-radius:50%;background:#22d3ee66;display:none;pointer-events:none;transform:translate(-50%,-50%)}
+#handCv{position:absolute;inset:0;width:100%;height:100%;z-index:70;pointer-events:none;display:none}
+#kb{position:absolute;z-index:65;left:50%;bottom:78px;transform:translateX(-50%);width:min(640px,96%);padding:10px;display:none}
+#kb .row{flex-wrap:nowrap;margin:4px 0}.key{flex:1;background:#082f4d;border:1px solid #22d3ee44;border-radius:9px;color:#fff;padding:9px 0;min-width:0}
+#boot{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:22px;background:radial-gradient(700px 420px at 50% 30%,#0e5a8a66,transparent),#020b18f2}
+.logo{font-size:clamp(42px,9vw,76px);font-weight:900;letter-spacing:.12em;background:linear-gradient(90deg,#a5f3fc,#22d3ee,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent;animation:boot 2s ease both}
+@keyframes boot{from{opacity:0;transform:scale(.88);filter:blur(3px)}to{opacity:1;transform:scale(1)}}
+.ring{width:92px;height:92px;border-radius:50%;border:3px solid #164e6e;border-top-color:var(--cyan);animation:spin 1s linear infinite;display:grid;place-items:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+.warn{color:#fde68a;max-width:560px;font-size:13.5px}
+.big{font-size:16px;padding:13px 24px}
+.calc{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.calc button{padding:14px;background:#082f4d;border:1px solid #22d3ee33;border-radius:13px;color:#fff;font-size:17px}
+.result{font-size:34px;text-align:right;padding:10px;min-height:58px;word-break:break-all}
+.storeItem{display:flex;gap:10px;align-items:center;padding:9px;border-bottom:1px solid #22d3ee22}.storeItem .tile{width:44px;height:44px;font-size:15px}
+.badge{font-size:11px;border:1px solid var(--cyan);color:#a5f3fc;border-radius:999px;padding:2px 8px}
+@media(max-width:640px){#menu{max-height:68%;top:48%}#grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}.tile{width:50px;height:50px}#dock{flex-wrap:wrap;justify-content:center;width:96%;border-radius:24px;bottom:max(8px,env(safe-area-inset-bottom),var(--bottom-padding,0px))}#dock button{padding:7px 8px;font-size:12.5px}#orb{width:40px;height:40px}#status{gap:8px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<div id="env"></div>
+<video id="camL" autoplay playsinline muted></video><video id="camR" autoplay playsinline muted></video>
+<div id="stage"><div id="world">
+ <div id="status" class="glass"><b>KICHI OS V1</b><span id="clock">--:--</span><span id="batt">🔋 --</span><span id="net"><span class="dot"></span> --</span><span id="modeLbl">Mobile</span></div>
+ <main id="menu" class="glass" aria-label="KICHI OS main menu">
+  <div class="row"><div class="grow"><h1>KICHI <span>OS V1</span></h1><div class="sub" id="menuSub">58 apps · AR Passthrough primary · Seetha AI inside</div></div><input id="search" placeholder="Search apps…" aria-label="Search apps"></div>
+  <div class="tabs" id="tabs"></div><div id="grid"></div>
+ </main>
+ <div id="wins"></div>
+ <div id="kb" class="glass"></div>
+ <div id="toast" class="glass" role="status"></div>
+ <canvas id="handCv"></canvas><div id="reticle"></div><div id="cursor"></div>
+ <nav id="dock" class="glass" aria-label="Dock">
+  <button data-dock="home">⌂ Home</button><button data-dock="store">🛍 Store</button>
+  <button id="orb" data-dock="seetha" aria-label="Seetha AI"></button>
+  <button data-dock="hand" id="handBtn">✋ Kai</button><button data-dock="gaze" id="gazeBtn">◎ Gaze</button>
+  <button data-dock="voice">🎙 Voice</button><button data-dock="exit">⏻ Exit</button>
+ </nav>
+</div></div>
+<div id="eyeR" aria-hidden="true"></div>
+<div id="boot">
+ <div class="ring"><div style="font-size:30px">◉</div></div><div class="logo">KICHI OS</div>
+ <div>V1 · Spatial interface for phone + VR box</div>
+ <div class="sub" id="bootInfo">Checking device…</div>
+ <div class="row" style="justify-content:center">
+  <button class="btn primary big" id="startAR">▶ Start AR Passthrough</button>
+  <button class="btn big" id="startMobile">📱 Mobile Mode</button>
+ </div>
+ <div class="row" style="justify-content:center">
+  <button class="btn" data-bootmode="xr">XR (WebXR if supported)</button>
+  <button class="btn" data-bootmode="vr">VR Environment</button>
+ </div>
+ <p class="warn">⚠ Safety: ukkandhu use pannunga. Walking, driving, stairs-la VR box use pannaadhinga. Camera unga room-a kaattum — private edathula careful.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+<script>
+"use strict";
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const S={mode:'mobile',stream:null,dual:false,gaze:false,hand:false,blur:0,eye:0,lens:1,dist:1.5,dwell:2000,quality:'balanced',saver:false,env:'camera',panX:0,panY:0,headFollow:true,favs:new Set(),downloads:[],notes:'',z:30,cat:'All',added:[]};
+let toastT;function toast(m,ms){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>t.style.display='none',ms||3400);syncClone()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+/* ---------- 58 apps ---------- */
+const C={Social:'#25d366',Entertainment:'#e50914',AI:'#7c3aed',Games:'#f59e0b',Office:'#2563eb',System:'#0891b2'};
+const A=[
+['WhatsApp','Social','https://web.whatsapp.com','#25d366','WA'],['Instagram','Social','https://www.instagram.com','#e1306c','◎'],['Facebook','Social','https://www.facebook.com','#1877f2','f'],['Telegram','Social','https://web.telegram.org','#229ed9','✈'],['Messenger','Social','https://www.messenger.com','#0084ff','💬'],['Snapchat','Social','https://www.snapchat.com','#d9b400','👻'],['Discord','Social','https://discord.com/app','#5865f2','🎮'],['X','Social','https://x.com','#111','𝕏'],
+['YouTube','Entertainment','https://www.youtube.com','#ff0000','▶'],['Netflix','Entertainment','https://www.netflix.com','#e50914','N'],['Prime Video','Entertainment','https://www.primevideo.com','#00a8e1','P▶'],['JioHotstar','Entertainment','https://www.hotstar.com','#1f2a6b','★'],['ZEE5','Entertainment','https://www.zee5.com','#6a1b9a','ZEE5'],['Spotify','Entertainment','https://open.spotify.com','#1db954','♫'],['YouTube Music','Entertainment','https://music.youtube.com','#ff0000','♪'],['JioSaavn','Entertainment','https://www.jiosaavn.com','#2bc5b4','JS'],['VLC','Entertainment','https://www.videolan.org/vlc/','#f97316','▲'],
+['Seetha AI','AI','internal:seetha','#0284c7','◉'],['ChatGPT','AI','https://chatgpt.com','#10a37f','✦'],['Gemini','AI','https://gemini.google.com','#4285f4','✧'],['Muse AI','AI','https://muse.ai','#7c3aed','M'],['Copilot','AI','https://copilot.microsoft.com','#0ea5e9','Co'],['Claude','AI','https://claude.ai','#d97757','C'],['Perplexity','AI','https://www.perplexity.ai','#20808d','P'],['Grok','AI','https://grok.com','#111','G'],['DeepSeek','AI','https://chat.deepseek.com','#4d6bfe','DS'],
+['Pen Clash','Games','internal:pen','#f59e0b','🖊'],['Hand Cricket','Games','internal:cricket','#16a34a','🏏'],['Chess','Games','https://lichess.org','#374151','♞'],['Ludo','Games','https://ludoking.com','#dc2626','🎲'],['Car Racing','Games','internal:race','#dc2626','🏎'],['VR Games','Games','internal:store','#7c3aed','VR'],['AR Games','Games','internal:store','#0891b2','AR'],['XR Games','Games','internal:store','#db2777','XR'],
+['Word','Office','https://www.office.com/launch/word','#2b579a','W'],['Excel','Office','https://www.office.com/launch/excel','#217346','X'],['PowerPoint','Office','https://www.office.com/launch/powerpoint','#d24726','P'],['PDF Reader','Office','internal:pdf','#b91c1c','PDF'],['Gmail','Office','https://mail.google.com','#ea4335','✉'],['Google Drive','Office','https://drive.google.com','#f9ab00','▲'],['Notes','Office','internal:notes','#eab308','✎'],['Calendar','Office','https://calendar.google.com','#4285f4','📅'],
+['Kichi Store','System','internal:store','#0891b2','🛍'],['Browser','System','internal:browser','#0ea5e9','🌐'],['Camera','System','internal:camera','#334155','📷'],['Gallery','System','internal:gallery','#db2777','🖼'],['Files','System','internal:files','#f59e0b','📁'],['Settings','System','internal:settings','#64748b','⚙'],['Calculator','System','internal:calc','#111827','÷'],['Clock','System','internal:clock','#111827','🕐'],['Weather','System','https://www.google.com/search?q=weather','#38bdf8','☀'],['Maps','System','https://www.google.com/maps','#16a34a','📍'],['Screen Recorder','System','internal:screenrec','#dc2626','⏺'],['Voice Recorder','System','internal:voicerec','#7c3aed','🎙'],['Keyboard','System','internal:keyboard','#334155','⌨'],['Device Check','System','internal:device','#0891b2','✓'],['Downloads','System','internal:downloads','#2563eb','⬇'],['Control Center','System','internal:control','#0f766e','🎛']
+].map(a=>({name:a[0],cat:a[1],url:a[2],color:a[3],glyph:a[4],type:a[2].startsWith('internal:')?'KICHI built-in':'Web / external'}));
+const cats=['All',...Object.keys(C)];
+function renderTabs(){$('#tabs').innerHTML=cats.map(c=>'<button class="tab '+(S.cat===c?'on':'')+'" data-cat="'+c+'">'+c+'</button>').join('')}
+function renderGrid(){const q=$('#search').value.toLowerCase();const list=[...A,...S.added].filter(a=>(S.cat==='All'||a.cat===S.cat)&&a.name.toLowerCase().includes(q));
+ $('#grid').innerHTML=list.map(a=>'<button class="app" data-app="'+esc(a.name)+'"><span class="tile" style="background:linear-gradient(145deg,'+a.color+','+a.color+'99)">'+esc(a.glyph)+'</span>'+esc(a.name)+'</button>').join('')||'<p class="sub">No app found.</p>';syncClone()}
+$('#tabs').onclick=e=>{const b=e.target.closest('[data-cat]');if(b){S.cat=b.dataset.cat;renderTabs();renderGrid()}};
+$('#search').oninput=renderGrid;
+$('#grid').onclick=e=>{const b=e.target.closest('[data-app]');if(b)openApp(b.dataset.app)};
+function findApp(n){return [...A,...S.added].find(a=>a.name.toLowerCase()===String(n).toLowerCase())}
+/* ---------- windows ---------- */
+function makeWin(title,html,w,h){const d=document.createElement('section');d.className='win glass';d.style.zIndex=++S.z;
+ const n=$$('.win').length;d.style.left='calc(50% - '+(Math.min(w||560,innerWidth*.92)/2)+'px + '+(n%4)*26+'px)';d.style.top=(12+(n%4)*4)+'%';
+ if(w)d.style.width='min('+w+'px,94%)';if(h)d.style.height='min('+h+'px,76%)';
+ d.innerHTML='<div class="bar"><b>'+esc(title)+'</b><button data-w="min" aria-label="Minimize">—</button><button data-w="max" aria-label="Maximize">▢</button><button data-w="close" aria-label="Close">✕</button></div><div class="body">'+html+'</div><div class="resize"></div>';
+ d.dataset.title=title;$('#wins').appendChild(d);dragWin(d);syncClone();return d}
+function dragWin(d){const bar=d.querySelector('.bar');let sx,sy,ox,oy,drag=false,rz=false,rw,rh;
+ bar.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;sx=e.clientX;sy=e.clientY;ox=d.offsetLeft;oy=d.offsetTop;d.style.zIndex=++S.z;bar.setPointerCapture(e.pointerId)});
+ bar.addEventListener('pointermove',e=>{if(!drag)return;d.style.left=Math.max(-d.offsetWidth+90,Math.min(innerWidth-70,ox+e.clientX-sx))+'px';d.style.top=Math.max(0,Math.min(innerHeight-60,oy+e.clientY-sy))+'px'});
+ bar.addEventListener('pointerup',()=>{drag=false;syncClone()});
+ const r=d.querySelector('.resize');
+ r.addEventListener('pointerdown',e=>{rz=true;sx=e.clientX;sy=e.clientY;rw=d.offsetWidth;rh=d.offsetHeight;r.setPointerCapture(e.pointerId);e.stopPropagation()});
+ r.addEventListener('pointermove',e=>{if(!rz)return;d.style.width=Math.max(260,rw+e.clientX-sx)+'px';d.style.height=Math.max(200,rh+e.clientY-sy)+'px'});
+ r.addEventListener('pointerup',()=>{rz=false;syncClone()});
+ d.addEventListener('pointerdown',()=>d.style.zIndex=++S.z)}
+$('#wins').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const d=b.closest('.win');
+ if(b.dataset.w==='close')d.remove();if(b.dataset.w==='min')d.classList.toggle('min');
+ if(b.dataset.w==='max'){d.style.left='3%';d.style.top='8%';d.style.width='94%';d.style.height='78%'}syncClone()});
+function closeTop(){const w=$$('.win').sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];if(w){w.remove();syncClone();return true}return false}
+function openApp(name){const a=findApp(name);if(!a)return toast(name+' kedakala');
+ if(a.url.startsWith('internal:'))return internal(a.url.slice(9),a);
+ const d=makeWin(a.name,'<div style="text-align:center;padding:18px"><span class="tile" style="background:'+a.color+';width:76px;height:76px;font-size:26px;margin:auto">'+esc(a.glyph)+'</span><h3>'+esc(a.name)+'</h3><p class="sub">'+esc(a.cat)+' · '+esc(a.type)+'</p><p>Indha service browser-kulla embed panna block pannum / login thevai. Adhanala <b>external tab</b>-la open aagum. KICHI OS-kulla native app run aagura maadhiri poi solla maatom.</p><p><a class="btn primary" style="display:inline-block;text-decoration:none;padding:12px 20px" href="'+esc(a.url)+'" target="_blank" rel="noopener">↗ Open '+esc(a.name)+' external</a></p><button class="btn" data-try>Try embed here</button><div class="embed"></div></div>');
+ d.querySelector('[data-try]').onclick=()=>{d.querySelector('.embed').innerHTML='<iframe src="'+esc(a.url)+'" title="'+esc(a.name)+'" allow="autoplay; fullscreen"></iframe><p class="sub">Blank-na site embed block pannudhu — external button use pannunga.</p>';syncClone()}}
+/* ---------- internal apps ---------- */
+function internal(kind,a){
+ if(kind==='seetha')return seethaWin();
+ if(kind==='store')return storeWin();
+ if(kind==='settings')return settingsWin();
+ if(kind==='device')return deviceWin();
+ if(kind==='control')return controlWin();
+ if(kind==='keyboard'){toggleKb();return}
+ if(kind==='calc'){const d=makeWin('Calculator','<div class="result">0</div><div class="calc">'+['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','=',''].filter(Boolean).map(k=>'<button data-k="'+k+'">'+k+'</button>').join('')+'</div>',340,460);
+  let expr='';const r=d.querySelector('.result');d.onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
+   if(k==='C')expr='';else if(k==='⌫')expr=expr.slice(0,-1);else if(k==='='){try{const t=expr.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').match(/\d+\.?\d*|[-+*/%]/g);let v=parseFloat(t[0]);for(let i=1;i<t.length;i+=2){const n=parseFloat(t[i+1]);if(t[i]==='+')v+=n;else if(t[i]==='-')v-=n;else if(t[i]==='*')v*=n;else if(t[i]==='/')v/=n;else if(t[i]==='%')v%=n}expr=String(Math.round(v*1e10)/1e10)}catch{expr='Error'}}else expr+=k;r.textContent=expr||'0'};return}
+ if(kind==='clock'){const d=makeWin('Clock','<div style="text-align:center;padding:24px"><div style="font-size:52px" class="ct"></div><div class="sub cd"></div></div>',380,300);
+  const u=()=>{const n=new Date();d.querySelector('.ct').textContent=n.toLocaleTimeString();d.querySelector('.cd').textContent=n.toDateString()};u();setInterval(()=>{if(d.isConnected)u()},1000);return}
+ if(kind==='notes'){const d=makeWin('Notes','<textarea class="field" rows="9" placeholder="Inga type pannunga… (indha session-la dhaan irukkum)">'+esc(S.notes)+'</textarea><div class="row"><button class="btn primary" data-dl>⬇ Download .txt</button><button class="btn" data-kb>⌨ Keyboard</button></div>');
+  const t=d.querySelector('textarea');t.oninput=()=>S.notes=t.value;d.querySelector('[data-kb]').onclick=()=>toggleKb(true);
+  d.querySelector('[data-dl]').onclick=()=>download('kichi-notes.txt',new Blob([t.value],{type:'text/plain'}));return}
+ if(kind==='browser'){const d=makeWin('Browser','<div class="row"><input class="field grow" placeholder="https://example.com" value="https://en.wikipedia.org"><button class="btn primary" data-go>Go</button><a class="btn" data-ext target="_blank" rel="noopener" style="text-decoration:none">↗ External</a></div><div class="fr"><iframe src="https://en.wikipedia.org" title="Browser"></iframe></div><p class="sub">Sila sites embed block pannum — appo External use pannunga.</p>',680,520);
+  const inp=d.querySelector('input');const go=()=>{let u=inp.value.trim();if(!/^https?:\/\//.test(u))u='https://'+u;d.querySelector('.fr').innerHTML='<iframe src="'+esc(u)+'" title="Browser"></iframe>';d.querySelector('[data-ext]').href=u};
+  d.querySelector('[data-go]').onclick=go;d.querySelector('[data-ext]').href=inp.value;return}
+ if(kind==='camera'){const d=makeWin('Camera','<p>Live passthrough camera dhaan background. Snapshot edukka:</p><button class="btn primary" data-snap>📸 Snapshot download</button> <button class="btn" data-flip>🔄 Flip camera</button><p class="sub st"></p>',420,300);
+  d.querySelector('[data-snap]').onclick=()=>{if(!S.stream)return toast('Mudhal camera start pannunga');const v=$('#camL'),c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);c.toBlob(b=>download('kichi-photo.png',b))};
+  d.querySelector('[data-flip]').onclick=async()=>{S.flip=!S.flip;stopCam();await startCam()};return}
+ if(kind==='gallery'||kind==='files'||kind==='pdf'){const acc=kind==='gallery'?'image/*':kind==='pdf'?'application/pdf':'*/*';
+  const d=makeWin(a.name,'<p>Unga device file-a choose pannunga. File veliya pogadhu, indha page-laye theriyum.</p><input type="file" class="field" accept="'+acc+'"><div class="out"></div>',560,480);
+  d.querySelector('input').onchange=e=>{const f=e.target.files[0];if(!f)return;const u=URL.createObjectURL(f);const o=d.querySelector('.out');
+   o.innerHTML=f.type.startsWith('image/')?'<img src="'+u+'" style="width:100%;border-radius:12px" alt="">':f.type.startsWith('video/')?'<video src="'+u+'" controls style="width:100%"></video>':f.type.startsWith('audio/')?'<audio src="'+u+'" controls style="width:100%"></audio>':'<iframe src="'+u+'" title="file"></iframe>';syncClone()};return}
+ if(kind==='voicerec'){const d=makeWin('Voice Recorder','<div class="row"><button class="btn primary" data-rec>⏺ Record</button><button class="btn" data-stop disabled>⏹ Stop</button></div><div class="out" style="margin-top:12px"></div><p class="sub">Mic permission thevai. Recording unga device-laye.</p>',440,320);
+  let mr,ch=[];d.querySelector('[data-rec]').onclick=async()=>{try{const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);ch=[];mr.ondataavailable=e=>ch.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const b=new Blob(ch,{type:mr.mimeType});d.querySelector('.out').innerHTML='<audio controls style="width:100%" src="'+URL.createObjectURL(b)+'"></audio>';const btn=document.createElement('button');btn.className='btn';btn.textContent='⬇ Download recording';btn.onclick=()=>download('kichi-voice.webm',b);d.querySelector('.out').appendChild(btn)};
+   mr.start();d.querySelector('[data-stop]').disabled=false;toast('Recording…')}catch(e){toast('Mic kedakala: '+e.name)}};
+  d.querySelector('[data-stop]').onclick=()=>mr&&mr.stop();return}
+ if(kind==='screenrec'){const d=makeWin('Screen Recorder','<p>Browser support panna screen/tab record aagum. Phone-la support illama pogalam.</p><button class="btn primary" data-rec>⏺ Start</button><div class="out" style="margin-top:12px"></div>',460,340);
+  d.querySelector('[data-rec]').onclick=async()=>{try{const s=await navigator.mediaDevices.getDisplayMedia({video:true});const mr=new MediaRecorder(s),ch=[];mr.ondataavailable=e=>ch.push(e.data);
+   mr.onstop=()=>{const b=new Blob(ch,{type:mr.mimeType});d.querySelector('.out').innerHTML='<video controls style="width:100%" src="'+URL.createObjectURL(b)+'"></video>';const btn=document.createElement('button');btn.className='btn';btn.textContent='⬇ Download';btn.onclick=()=>download('kichi-screen.webm',b);d.querySelector('.out').appendChild(btn)};
+   mr.start();toast('Screen recording… browser stop-la niruthunga')}catch(e){toast('Screen record mudiyala: '+e.name)}};return}
+ if(kind==='downloads'){const d=makeWin('Downloads',S.downloads.length?S.downloads.map(x=>'<p>⬇ '+esc(x)+'</p>').join(''):'<p class="sub">Innum download illa. Notes / Camera / Recorder-la irundhu download panna inga varum.</p>',440,340);return}
+ if(kind==='cricket'){let score=0,wickets=0;const d=makeWin('Hand Cricket','<p>1–6 choose pannunga. Computer same number potta OUT!</p><div class="row">'+[1,2,3,4,5,6].map(n=>'<button class="btn" data-n="'+n+'" style="font-size:20px;padding:14px 18px">'+n+'</button>').join('')+'</div><h3 class="st">Score: 0 · Wickets: 0/3</h3>',480,360);
+  d.onclick=e=>{const b=e.target.closest('[data-n]');if(!b)return;const you=+b.dataset.n,comp=1+Math.floor(Math.random()*6);
+   if(you===comp)wickets++;else score+=you;d.querySelector('.st').textContent='Neenga '+you+' · Computer '+comp+(you===comp?' — OUT!':'')+' | Score: '+score+' · Wickets: '+wickets+'/3'+(wickets>=3?' · Game over! Final '+score:'');
+   if(wickets>=3){score=0;wickets=0}};return}
+ if(kind==='pen'){let score=0,time=20;const d=makeWin('Pen Clash','<p>Pen-a tap pannunga! 20 seconds.</p><div class="arena" style="position:relative;height:230px;background:#02101f;border-radius:14px"><button class="pen" style="position:absolute;font-size:34px;background:none;border:0">🖊️</button></div><h3 class="st">Score 0 · 20s</h3>',480,420);
+  const pen=d.querySelector('.pen'),ar=d.querySelector('.arena');const move=()=>{pen.style.left=Math.random()*82+'%';pen.style.top=Math.random()*78+'%'};move();
+  pen.onclick=()=>{if(time>0){score++;move()}};const iv=setInterval(()=>{if(!d.isConnected)return clearInterval(iv);time--;d.querySelector('.st').textContent='Score '+score+' · '+Math.max(time,0)+'s'+(time<=0?' · Mudinjudhu!':'');if(time<=0)clearInterval(iv)},1000);return}
+ if(kind==='race'){const d=makeWin('Car Racing','<canvas width="360" height="300" style="width:100%;background:#111827;border-radius:14px"></canvas><div class="row" style="justify-content:center"><button class="btn" data-m="-1">◀ Left</button><button class="btn" data-m="1">Right ▶</button></div><p class="sub">Traffic-a dodge pannunga. Keyboard ← → um work aagum.</p>',440,500);
+  const cv=d.querySelector('canvas'),g=cv.getContext('2d');let lane=1,obs=[],score=0,alive=true;
+  d.onclick=e=>{const b=e.target.closest('[data-m]');if(b)lane=Math.max(0,Math.min(2,lane+ +b.dataset.m))};
+  const iv=setInterval(()=>{if(!d.isConnected)return clearInterval(iv);g.clearRect(0,0,360,300);g.fillStyle='#1f2937';g.fillRect(40,0,280,300);
+   g.strokeStyle='#facc15';[133,226].forEach(x=>{g.beginPath();g.moveTo(x,0);g.lineTo(x,300);g.stroke()});
+   if(Math.random()<.06)obs.push({lane:Math.floor(Math.random()*3),y:-40});obs.forEach(o=>o.y+=7);obs=obs.filter(o=>o.y<340);
+   g.font='38px serif';obs.forEach(o=>{g.fillText('🚙',62+o.lane*93,o.y);if(o.lane===lane&&o.y>215&&o.y<285&&alive){alive=false;toast('Crash! Score '+score)}});
+   g.fillText('🏎️',62+lane*93,278);if(alive)score++;g.fillStyle='#fff';g.font='16px sans-serif';g.fillText('Score '+score+(alive?'':' · Crash — window close panni restart'),12,22)},50);return}
+ toast(a.name+' ready');
+}
+function download(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();S.downloads.push(name+' · '+new Date().toLocaleTimeString());toast('Download: '+name)}
+/* ---------- Seetha ---------- */
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang=/[\u0B80-\u0BFF]/.test(t)?'ta-IN':'en-IN';speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}}
+function seethaReply(q){q=q.toLowerCase();
+ if(/time|neram|மணி/.test(q))return 'Ippo time '+new Date().toLocaleTimeString()+', Sri.';
+ if(/hello|hi|vanakkam|வணக்கம்/.test(q))return 'Vanakkam Sri! Naan Seetha, KICHI OS-kulla irukken. Enna app open pannanum?';
+ if(/camera/.test(q)){startCam();return 'Camera start pandren.'}
+ if(/home|menu/.test(q)){goHome();return 'Home-ku poiten.'}
+ const app=[...A,...S.added].find(a=>q.includes(a.name.toLowerCase()));
+ if(app){openApp(app.name);return app.name+' open pandren.'}
+ return 'Puriyudhu Sri. "YouTube open pannu", "time enna", "camera start" maadhiri sollunga — naan seiven.'}
+function seethaWin(){const d=makeWin('Seetha AI','<div style="text-align:center"><div style="width:84px;height:84px;margin:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0faff,#38bdf8 40%,#1d4ed8);box-shadow:0 0 34px #38bdf8;animation:pulse 2.4s infinite"></div><p>Vanakkam Sri, naan <b>Seetha</b>. Tamil / English / Tanglish-la pesunga.</p></div><div class="log" style="max-height:150px;overflow:auto"></div><div class="row"><input class="field grow" placeholder="Seetha kitta kelunga…"><button class="btn" data-mic>🎙</button><button class="btn primary" data-send>Send</button></div>',520,500);
+ const inp=d.querySelector('input'),log=d.querySelector('.log');
+ const send=()=>{if(!inp.value.trim())return;const q=inp.value;inp.value='';log.innerHTML+='<p><b>Neenga:</b> '+esc(q)+'</p>';const r=seethaReply(q);log.innerHTML+='<p><b style="color:#7dd3fc">Seetha:</b> '+esc(r)+'</p>';log.scrollTop=9999;speak(r);syncClone()};
+ d.querySelector('[data-send]').onclick=send;inp.onkeydown=e=>{if(e.key==='Enter')send()};
+ d.querySelector('[data-mic]').onclick=()=>voiceCmd(t=>{inp.value=t;send()});return d}
+/* ---------- Store ---------- */
+function storeWin(){const d=makeWin('Kichi Store','<div class="row"><input class="field grow" placeholder="Store-la search…"><select class="field" style="width:auto"><option>All</option>'+Object.keys(C).map(c=>'<option>'+c+'</option>').join('')+'<option>Favourites</option></select></div><p class="sub">Web apps & external links mattum. Native Android/iOS app-a web-la install/run panna mudiyadhu — poi illa.</p><div class="list"></div><h3>Web app add pannunga</h3><input class="field" placeholder="App name" data-n><input class="field" placeholder="https://…" data-u><button class="btn primary" data-add>+ Add to KICHI OS</button>',620,560);
+ const list=d.querySelector('.list'),q=d.querySelector('input'),sel=d.querySelector('select');
+ const draw=()=>{list.innerHTML=[...A,...S.added].filter(a=>(sel.value==='All'||a.cat===sel.value||(sel.value==='Favourites'&&S.favs.has(a.name)))&&a.name.toLowerCase().includes(q.value.toLowerCase()))
+  .map(a=>'<div class="storeItem"><span class="tile" style="background:'+a.color+'">'+esc(a.glyph)+'</span><div class="grow"><b>'+esc(a.name)+'</b><br><span class="sub">'+esc(a.cat)+'</span> <span class="badge">'+esc(a.type)+'</span></div><button class="btn" data-fav="'+esc(a.name)+'">'+(S.favs.has(a.name)?'★':'☆')+'</button><button class="btn primary" data-open="'+esc(a.name)+'">Open</button></div>').join('')||'<p class="sub">Onnum illa.</p>';syncClone()};
+ q.oninput=draw;sel.onchange=draw;draw();
+ d.onclick=e=>{const f=e.target.closest('[data-fav]'),o=e.target.closest('[data-open]');
+  if(f){S.favs.has(f.dataset.fav)?S.favs.delete(f.dataset.fav):S.favs.add(f.dataset.fav);draw()}
+  if(o)openApp(o.dataset.open)};
+ d.querySelector('[data-add]').onclick=()=>{const n=d.querySelector('[data-n]').value.trim(),u=d.querySelector('[data-u]').value.trim();
+  if(!n||!/^https:\/\//.test(u))return toast('Name + https:// URL kudunga');
+  S.added.push({name:n,cat:'System',url:u,color:'#0891b2',glyph:n[0].toUpperCase(),type:'Added web app'});renderGrid();draw();toast(n+' add aachu ✓')};return d}
+
+/* ---------- settings / device / control ---------- */
+function settingsWin(){const d=makeWin('Settings',
+ '<label class="sl">Camera blur — <b data-v="blur">'+S.blur+'</b>px (default OFF)<input type="range" min="0" max="14" value="'+S.blur+'" data-s="blur"></label>'+
+ '<label class="sl">Eye spacing — <b data-v="eye">'+S.eye+'</b>px<input type="range" min="-40" max="40" value="'+S.eye+'" data-s="eye"></label>'+
+ '<label class="sl">Lens correction (approx. scale) — <b data-v="lens">'+S.lens+'</b><input type="range" min="82" max="112" value="'+S.lens*100+'" data-s="lens"></label>'+
+ '<label class="sl">Virtual distance — <b data-v="dist">'+S.dist+'</b>m (0.5–3, default 1.5)<input type="range" min="5" max="30" value="'+S.dist*10+'" data-s="dist"></label>'+
+ '<label class="sl">Gaze dwell — <b data-v="dwell">'+S.dwell/1000+'</b>s<input type="range" min="8" max="40" value="'+S.dwell/100+'" data-s="dwell"></label>'+
+ '<div class="row"><span>Graphics:</span>'+['high','balanced','lightweight'].map(g=>'<button class="btn '+(S.quality===g?'primary':'')+'" data-q="'+g+'">'+g+'</button>').join('')+'</div>'+
+ '<div class="row" style="margin-top:10px"><button class="btn" data-t="saver">Battery saver: '+(S.saver?'ON':'OFF')+'</button><button class="btn" data-t="follow">Head-follow: '+(S.headFollow?'ON':'OFF')+'</button></div>'+
+ '<p class="sub">World-lock: true positional tracking WebXR device-la mattum. Indha phone camera mode-la head-follow dhaan — simulated AR-a true tracking-nu solla maatom.</p>'+
+ '<h3>Environment</h3><div class="row">'+[['camera','📷 Live camera'],['living','🛋 Living room'],['tech','💠 Tech room'],['mountain','🏔 Mountain'],['space','🛰 Space station']].map(e=>'<button class="btn" data-env="'+e[0]+'">'+e[1]+'</button>').join('')+'</div>'+
+ '<h3>Display mode</h3><div class="row"><button class="btn" data-mode="ar">AR Passthrough</button><button class="btn" data-mode="xr">XR</button><button class="btn" data-mode="vr">VR</button><button class="btn" data-mode="mobile">Mobile</button></div>',600,600);
+ d.oninput=e=>{const k=e.target.dataset.s;if(!k)return;let v=+e.target.value;
+  if(k==='lens')v/=100;if(k==='dist')v/=10;if(k==='dwell')v*=100;S[k]=v;
+  const lbl=d.querySelector('[data-v="'+k+'"]');if(lbl)lbl.textContent=k==='dwell'?v/1000:v;applySettings()};
+ d.onclick=e=>{const q=e.target.closest('[data-q]'),t=e.target.closest('[data-t]'),env=e.target.closest('[data-env]'),m=e.target.closest('[data-mode]');
+  if(q){S.quality=q.dataset.q;toast('Graphics: '+S.quality+' (camera restart-la apply aagum)')}
+  if(t&&t.dataset.t==='saver'){S.saver=!S.saver;document.body.classList.toggle('saver',S.saver);t.textContent='Battery saver: '+(S.saver?'ON':'OFF')}
+  if(t&&t.dataset.t==='follow'){S.headFollow=!S.headFollow;t.textContent='Head-follow: '+(S.headFollow?'ON':'OFF')}
+  if(env)setEnv(env.dataset.env);if(m)setMode(m.dataset.mode)};return d}
+function applySettings(){document.documentElement.style.setProperty('--blur',S.blur+'px');
+ document.documentElement.style.setProperty('--eye',S.eye+'px');
+ document.documentElement.style.setProperty('--lens',S.lens);panWorld();syncClone()}
+function setEnv(e){S.env=e;$('#env').className=e==='camera'?'':e;
+ if(e==='camera'){startCam()}else{stopCam();toast('Environment: '+e+' (virtual)')}syncClone()}
+async function deviceWin(){const d=makeWin('Device Check','<p class="sub">Real check — guess illa.</p><table class="t"></table><div class="row" style="margin-top:10px"><button class="btn primary" data-re>↻ Re-check</button><button class="btn" data-hand>✋ Test kai</button></div>',560,560);
+ const row=(n,v,c)=>'<tr><td>'+n+'</td><td class="'+c+'">'+v+'</td></tr>';
+ const draw=async()=>{let xr='No WebXR',xrc='no';
+  if(navigator.xr){try{const ar=await navigator.xr.isSessionSupported('immersive-ar'),vr=await navigator.xr.isSessionSupported('immersive-vr');xr='AR:'+(ar?'yes':'no')+' VR:'+(vr?'yes':'no');xrc=(ar||vr)?'ok':'mid'}catch{xr='WebXR error';xrc='mid'}}
+  let batt='—';try{const b=await navigator.getBattery();batt=Math.round(b.level*100)+'%'+(b.charging?' charging':'')}catch{}
+  const gp=navigator.getGamepads?[...navigator.getGamepads()].filter(Boolean):[];
+  d.querySelector('.t').innerHTML=
+   row('Secure context (camera-ku thevai)',window.isSecureContext?'Yes':'No — HTTPS-la open pannunga',window.isSecureContext?'ok':'no')+
+   row('Camera API',navigator.mediaDevices?.getUserMedia?'Available':'Not available',navigator.mediaDevices?.getUserMedia?'ok':'no')+
+   row('Camera ippo',S.stream?'ON ✓':'OFF',S.stream?'ok':'mid')+
+   row('Gyroscope / orientation','DeviceOrientationEvent'in window?'Available':'Not available','DeviceOrientationEvent'in window?'ok':'no')+
+   row('Accelerometer','DeviceMotionEvent'in window?'Available':'Not available','DeviceMotionEvent'in window?'ok':'no')+
+   row('WebXR',xr,xrc)+
+   row('Hand tracking (MediaPipe)',window.Hands?'Library loaded ✓':'Library load aagala (net check) — touch/gaze fallback',window.Hands?'ok':'mid')+
+   row('Microphone API',navigator.mediaDevices?.getUserMedia?'Available':'Not available',navigator.mediaDevices?'ok':'no')+
+   row('Voice recognition',(window.SpeechRecognition||window.webkitSpeechRecognition)?'Available':'Not available — Chrome try pannunga',(window.SpeechRecognition||window.webkitSpeechRecognition)?'ok':'mid')+
+   row('Gamepad / Bluetooth remote',gp.length?gp[0].id.slice(0,42):'Connect panni button press pannunga',gp.length?'ok':'mid')+
+   row('Battery',batt,'mid')+row('Network',navigator.onLine?('Online '+(navigator.connection?.effectiveType||'')):'Offline',navigator.onLine?'ok':'no')+
+   row('Screen',innerWidth+'×'+innerHeight+(innerWidth>innerHeight?' landscape ✓':' — landscape turn pannunga'),innerWidth>innerHeight?'ok':'mid')+
+   row('Target phones','Infinix Note 30 5G · Realme 2 · Android · VR box · tablet/desktop','mid');syncClone()};
+ draw();d.querySelector('[data-re]').onclick=draw;d.querySelector('[data-hand]').onclick=()=>toggleHand();return d}
+function controlWin(){const d=makeWin('Control Center','<div class="row">'+
+ [['cam','📷 Camera'],['dual','🥽 Dual-eye VR box'],['hand','✋ Kai tracking'],['gaze','◎ Gaze dwell'],['voice','🎙 Voice'],['kb','⌨ Keyboard'],['full','⛶ Fullscreen'],['home','⌂ Home'],['exit','⏻ Emergency exit']]
+ .map(x=>'<button class="btn" data-c="'+x[0]+'">'+x[1]+'</button>').join('')+'</div><p class="sub">Bluetooth remote / gamepad: pair panni edhaavadhu button press pannunga — cursor varum. A=select, B=back, Home=menu.</p>',520,380);
+ d.onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c;
+  if(c==='cam')S.stream?stopCam():startCam();if(c==='dual')setDual(!S.dual);if(c==='hand')toggleHand();
+  if(c==='gaze')toggleGaze();if(c==='voice')voiceCmd();if(c==='kb')toggleKb();if(c==='full')fullscreen();
+  if(c==='home')goHome();if(c==='exit')emergencyExit()};return d}
+/* ---------- camera / modes ---------- */
+async function startCam(){if(S.stream)return true;
+ if(!navigator.mediaDevices?.getUserMedia){toast('Camera API illa. HTTPS-la Chrome-la open pannunga.');return false}
+ const res=S.quality==='high'?{width:{ideal:1920},height:{ideal:1080}}:S.quality==='lightweight'?{width:{ideal:640},height:{ideal:480}}:{width:{ideal:1280},height:{ideal:720}};
+ const tries=[{video:{facingMode:{ideal:S.flip?'user':'environment'},...res},audio:false},{video:{facingMode:{ideal:'environment'}},audio:false},{video:true,audio:false}];
+ for(const c of tries){try{S.stream=await navigator.mediaDevices.getUserMedia(c);break}catch(e){S.camErr=e}}
+ if(!S.stream){toast('Camera varala: '+(S.camErr?.name||'error')+' — permission Allow pannunga, vera app camera use pannudha paarunga. Touch/gaze fallback irukku.',6000);return false}
+ $('#camL').srcObject=S.stream;$('#camR').srcObject=S.stream;document.body.classList.add('cam');
+ toast('Camera ON ✓ Room theriyudha paarunga');syncClone();
+ if(S.handPending){S.handPending=false;toggleHand(true)}
+ return true}
+function stopCam(){if(S.stream)S.stream.getTracks().forEach(t=>t.stop());S.stream=null;document.body.classList.remove('cam');stopHandLoop();syncClone()}
+function setDual(on){S.dual=on;document.body.classList.toggle('dual',on);toast(on?'Dual-eye VR box mode — phone-a box-la veinga':'Single screen mode');syncClone()}
+async function fullscreen(){try{await document.documentElement.requestFullscreen();try{await screen.orientation.lock('landscape')}catch{}}catch{toast('Fullscreen mudiyala — browser bar theriyalam')}}
+async function setMode(m){S.mode=m;$('#modeLbl').textContent={ar:'AR Passthrough',xr:'XR',vr:'VR',mobile:'Mobile'}[m];
+ if(m==='ar'){setDual(true);await fullscreen();await startCam();if(!S.gaze)toggleGaze(true)}
+ if(m==='mobile'){setDual(false);stopCam();$('#env').className=''}
+ if(m==='vr'){setDual(true);await fullscreen();setEnv(S.env==='camera'?'tech':S.env);if(!S.gaze)toggleGaze(true)}
+ if(m==='xr'){let ok=false;if(navigator.xr){try{ok=await navigator.xr.isSessionSupported('immersive-ar')}catch{}}
+  if(ok){try{await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['local-floor']});toast('WebXR AR session start aachu')}catch(e){toast('WebXR start mudiyala: '+e.name+' — camera fallback') ;setMode('ar')}}
+  else{toast('Indha device-la WebXR AR illa — camera passthrough + orientation fallback (true positional tracking illa)',6000);setMode('ar')}}
+ syncClone()}
+function goHome(){$$('.win').forEach(w=>w.remove());$('#menu').style.display='';S.panX=S.panY=0;panWorld();toast('Home');syncClone()}
+function emergencyExit(){stopCam();goHome();setDual(false);if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#boot').style.display='flex';toast('Exit aachu. Safe-a irunga Sri.')}
+function panWorld(){const sc=Math.max(.62,Math.min(1.35,1.5/S.dist));$('#world').style.transform='translate('+S.panX+'px,'+S.panY+'px) scale('+sc+')'}
+/* ---------- keyboard ---------- */
+let kbTarget=null;document.addEventListener('focusin',e=>{if(e.target.matches('input,textarea'))kbTarget=e.target});
+function toggleKb(force){const kb=$('#kb');const show=force===true?true:kb.style.display!=='block';kb.style.display=show?'block':'none';
+ if(show&&!kb.innerHTML){const rows=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];
+  kb.innerHTML=rows.map(r=>'<div class="row">'+[...r].map(k=>'<button class="key" data-key="'+k+'">'+k+'</button>').join('')+'</div>').join('')+
+  '<div class="row"><button class="key" data-key="SHIFT">⇧</button><button class="key" data-key=" " style="flex:4">space</button><button class="key" data-key="⌫">⌫</button><button class="key" data-key="DONE">Done</button></div>'}
+ syncClone()}
+let shift=false;$('#kb').onclick=e=>{const b=e.target.closest('[data-key]');if(!b)return;const k=b.dataset.key;
+ if(k==='DONE')return toggleKb();if(k==='SHIFT'){shift=!shift;return}
+ if(!kbTarget)kbTarget=$('#search');
+ if(k==='⌫')kbTarget.value=kbTarget.value.slice(0,-1);else kbTarget.value+=shift?k.toUpperCase():k;
+ kbTarget.dispatchEvent(new Event('input',{bubbles:true}));kbTarget.focus();syncClone()};
+/* ---------- gaze + orientation ---------- */
+let gazeEl=null,gazeStart=0,gazeCool=0,baseOrient=null;
+async function toggleGaze(force){const on=force===true?true:!S.gaze;S.gaze=on;document.body.classList.toggle('gaze',on);$('#gazeBtn').classList.toggle('on',on);
+ if(on){try{if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch{}
+  baseOrient=null;toast('Gaze ON — thalaiya move panni, button mela '+(S.dwell/1000)+'s paarunga')}
+ else toast('Gaze OFF');syncClone()}
+addEventListener('deviceorientation',e=>{if(e.gamma==null)return;
+ if(!baseOrient)baseOrient={g:e.gamma,b:e.beta};
+ if(S.headFollow&&(S.gaze||S.dual)){S.panX=Math.max(-260,Math.min(260,-(e.gamma-baseOrient.g)*7));S.panY=Math.max(-170,Math.min(170,(e.beta-baseOrient.b)*6));panWorld()}});
+setInterval(()=>{if(!S.gaze)return;const r=$('#reticle').getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const el=document.elementFromPoint(cx,cy);const btn=el&&el.closest?el.closest('button,a,input,select,.app'):null;
+ $$('.gazeTarget').forEach(x=>{if(x!==btn)x.classList.remove('gazeTarget')});
+ if(!btn||Date.now()<gazeCool){gazeEl=null;$('#reticle').style.setProperty('--p','0%');return}
+ btn.classList.add('gazeTarget');
+ if(btn!==gazeEl){gazeEl=btn;gazeStart=Date.now()}
+ const p=Math.min(100,(Date.now()-gazeStart)/S.dwell*100);$('#reticle').style.setProperty('--p',p+'%');
+ if(p>=100){gazeCool=Date.now()+1200;gazeEl=null;$('#reticle').style.setProperty('--p','0%');btn.click()}},90);
+/* ---------- hand tracking (MediaPipe classic) ---------- */
+let handsObj=null,handRunning=false,pinchState=null,twoHandDist=0;
+const CONN=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+async function toggleHand(force){if(S.hand&&force!==true){stopHandLoop();toast('Kai tracking OFF');return}
+ if(!S.stream){S.handPending=true;if(!await startCam()){S.handPending=false;return}}
+ if(!window.Hands){toast('MediaPipe load aagala (internet check). Gaze/touch use pannunga — Kai Retry: net vandhadhum marupadiyum ✋ press pannunga.',7000);return}
+ try{if(!handsObj){handsObj=new Hands({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/'+f});
+  handsObj.setOptions({maxNumHands:2,modelComplexity:S.quality==='lightweight'?0:1,minDetectionConfidence:.55,minTrackingConfidence:.5});
+  handsObj.onResults(onHands)}
+  S.hand=true;handRunning=true;$('#handBtn').classList.add('on');$('#handCv').style.display='block';$('#cursor').style.display='block';
+  toast('Kai tracking ON — kaiya camera munnadi kaatunga, pinch = select');handLoop();
+ }catch(e){toast('Kai tracking error: '+e.message+' — gaze/touch fallback irukku',6000)}syncClone()}
+function stopHandLoop(){S.hand=false;handRunning=false;$('#handBtn').classList.remove('on');$('#handCv').style.display='none';if(!gamepadOn)$('#cursor').style.display='none'}
+async function handLoop(){while(handRunning&&S.stream){try{await handsObj.send({image:$('#camL')})}catch(e){toast('Kai frame error — retry pannunga');break}
+ await new Promise(r=>setTimeout(r,S.saver?140:45))}}
+function onHands(res){const cv=$('#handCv'),stage=$('#stage');cv.width=stage.clientWidth;cv.height=stage.clientHeight;const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);
+ const hands=res.multiHandLandmarks||[];
+ if(!hands.length){pinchState=null;return}
+ hands.forEach(lm=>{g.strokeStyle='#22d3ee';g.lineWidth=3;g.shadowColor='#22d3ee';g.shadowBlur=8;
+  CONN.forEach(([a,b])=>{g.beginPath();g.moveTo(lm[a].x*cv.width,lm[a].y*cv.height);g.lineTo(lm[b].x*cv.width,lm[b].y*cv.height);g.stroke()});
+  lm.forEach(p=>{g.fillStyle='#fff';g.beginPath();g.arc(p.x*cv.width,p.y*cv.height,4,0,7);g.fill()})});
+ const lm=hands[0],ix=lm[8].x*cv.width,iy=lm[8].y*cv.height;
+ const cur=$('#cursor');cur.style.left=ix+'px';cur.style.top=iy+'px';
+ const pinch=Math.hypot(lm[4].x-lm[8].x,lm[4].y-lm[8].y)<.055;
+ cur.style.background=pinch?'#22d3ee':'#22d3ee66';
+ if(hands.length===2){const d=Math.hypot(hands[0][8].x-hands[1][8].x,hands[0][8].y-hands[1][8].y);
+  if(twoHandDist&&Math.abs(d-twoHandDist)>.02){const w=$$('.win').sort((a,b)=>b.style.zIndex-a.style.zIndex)[0];
+   if(w){const f=d/twoHandDist;w.style.width=Math.max(260,w.offsetWidth*f)+'px';w.style.height=Math.max(200,w.offsetHeight*f)+'px'}}
+  twoHandDist=d}else twoHandDist=0;
+ if(pinch&&!pinchState){const el=document.elementFromPoint(ix,iy);const bar=el&&el.closest?el.closest('.bar'):null;const win=el&&el.closest?el.closest('.win'):null;
+  pinchState={x:ix,y:iy,t:Date.now(),el,win,ox:win?win.offsetLeft:0,oy:win?win.offsetTop:0,scroll:win?win.querySelector('.body').scrollTop:0,drag:!!bar}}
+ else if(pinch&&pinchState){const dx=ix-pinchState.x,dy=iy-pinchState.y;
+  if(pinchState.win&&pinchState.drag){pinchState.win.style.left=pinchState.ox+dx+'px';pinchState.win.style.top=Math.max(0,pinchState.oy+dy)+'px'}
+  else if(pinchState.win&&Math.abs(dy)>24){pinchState.win.querySelector('.body').scrollTop=pinchState.scroll-dy}}
+ else if(!pinch&&pinchState){const moved=Math.hypot(ix-pinchState.x,iy-pinchState.y);
+  if(moved<36&&Date.now()-pinchState.t<900){const el=document.elementFromPoint(ix,iy);const btn=el&&el.closest?el.closest('button,a,input,select'):null;if(btn)btn.click()}
+  pinchState=null;syncClone()}}
+/* ---------- gamepad / bluetooth remote ---------- */
+let gamepadOn=false,gpX=innerWidth/2,gpY=innerHeight/2,gpPrev=[];
+addEventListener('gamepadconnected',e=>{gamepadOn=true;$('#cursor').style.display='block';toast('Controller connect aachu: '+e.gamepad.id.slice(0,40))});
+setInterval(()=>{const gp=navigator.getGamepads&&[...navigator.getGamepads()].filter(Boolean)[0];if(!gp)return;gamepadOn=true;
+ const ax=gp.axes[0]||0,ay=gp.axes[1]||0;
+ if(Math.abs(ax)>.18||Math.abs(ay)>.18){gpX=Math.max(0,Math.min(innerWidth,gpX+ax*14));gpY=Math.max(0,Math.min(innerHeight,gpY+ay*14));
+  const c=$('#cursor');c.style.display='block';c.style.left=gpX+'px';c.style.top=gpY+'px'}
+ const press=i=>gp.buttons[i]&&gp.buttons[i].pressed&&!gpPrev[i];
+ if(press(0)){const el=document.elementFromPoint(gpX,gpY);const b=el&&el.closest?el.closest('button,a,input,select'):null;if(b)b.click()}
+ if(press(1)){if(!closeTop())goHome()}
+ if(press(9)||press(16))goHome();
+ if(press(14))gpX-=60;if(press(15))gpX+=60;if(press(12))gpY-=60;if(press(13))gpY+=60;
+ gpPrev=gp.buttons.map(b=>b.pressed)},60);
+/* ---------- voice ---------- */
+function voiceCmd(cb){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast('Voice recognition indha browser-la illa — Chrome-la try pannunga. Touch/gaze irukku.',6000);return}
+ const r=new SR();r.lang='ta-IN';r.interimResults=false;toast('🎙 Pesunga… "YouTube open pannu" / "home" / "exit"');
+ r.onresult=e=>{const t=e.results[0][0].transcript;toast('Neenga sonnadhu: '+t);
+  if(cb)return cb(t);
+  const low=t.toLowerCase();
+  if(/exit|veliya|வெளிய/.test(low))return emergencyExit();
+  if(/home|menu/.test(low))return goHome();
+  if(/close|moodu|மூடு/.test(low))return closeTop();
+  if(/camera/.test(low))return startCam();
+  if(/settings/.test(low))return openApp('Settings');
+  const app=[...A,...S.added].find(a=>low.includes(a.name.toLowerCase()));
+  if(app){openApp(app.name);speak(app.name+' open pandren')}else speak(seethaReply(t))};
+ r.onerror=e=>toast('Voice error: '+e.error+' — mic permission check pannunga');
+ try{r.start()}catch{}}
+/* ---------- dock / boot / status / clone ---------- */
+$('#dock').onclick=e=>{const b=e.target.closest('[data-dock]');if(!b)return;const c=b.dataset.dock;
+ if(c==='home')goHome();if(c==='store')openApp('Kichi Store');if(c==='seetha')openApp('Seetha AI');
+ if(c==='hand')toggleHand();if(c==='gaze')toggleGaze();if(c==='voice')voiceCmd();if(c==='exit')emergencyExit()};
+addEventListener('keydown',e=>{if(e.key==='Escape')emergencyExit()});
+let cloneT;function syncClone(){if(!S.dual)return;clearTimeout(cloneT);cloneT=setTimeout(()=>{
+ const c=$('#world').cloneNode(true);c.removeAttribute('id');
+ c.querySelectorAll('[id]').forEach(x=>x.removeAttribute('id'));
+ c.querySelectorAll('iframe,video,canvas').forEach(x=>{const d=document.createElement('div');d.textContent='▶';d.style.cssText='display:grid;place-items:center;height:180px;font-size:44px;color:#67e8f9';x.replaceWith(d)});
+ const r=$('#eyeR');r.innerHTML='';r.appendChild(c)},180)}
+function tick(){$('#clock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+ $('#net').innerHTML='<span class="dot"></span> '+(navigator.onLine?(navigator.connection?.effectiveType||'online'):'offline')}
+setInterval(tick,1000);tick();
+if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>$('#batt').textContent='🔋 '+Math.round(b.level*100)+'%'+(b.charging?' ⚡':'');u();b.onlevelchange=u;b.onchargingchange=u}).catch(()=>{});
+renderTabs();renderGrid();applySettings();
+$('#bootInfo').textContent=(window.isSecureContext?'Secure ✓ · ':'HTTPS thevai camera-ku · ')+(navigator.xr?'WebXR irukku · ':'WebXR illa, camera fallback · ')+innerWidth+'×'+innerHeight+' · 58 apps ready';
+function enter(m){$('#boot').style.display='none';setMode(m);setTimeout(()=>toast('Vanakkam Sri! KICHI OS V1 ready. ✋ kai / ◎ gaze / 🎙 voice / touch — edhuvaalum use pannunga.',5200),600)}
+$('#startAR').onclick=()=>enter('ar');$('#startMobile').onclick=()=>enter('mobile');
+$$('[data-bootmode]').forEach(b=>b.onclick=()=>enter(b.dataset.bootmode));
+
+</script>
+</body></html>
