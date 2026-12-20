@@ -1,0 +1,136 @@
+{
+  "name": "Kichi OS",
+  "apps": [
+    {
+      "category": "Communication",
+      "name": "WhatsApp",
+      "url": "https://web.whatsapp.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Communication",
+      "name": "Instagram",
+      "url": "https://www.instagram.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Communication",
+      "name": "Telegram",
+      "url": "https://web.telegram.org",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Communication",
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Communication",
+      "name": "Gmail",
+      "url": "https://mail.google.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Trading",
+      "name": "Kite",
+      "url": "https://kite.zerodha.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Trading",
+      "name": "Angel One",
+      "url": "https://www.angelone.in",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Trading",
+      "name": "Flattrade",
+      "url": "https://flattrade.in",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Trading",
+      "name": "Screener",
+      "url": "https://www.screener.in",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Trading",
+      "name": "Moneycontrol",
+      "url": "https://www.moneycontrol.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Trading",
+      "name": "TradingView",
+      "url": "https://www.tradingview.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "YouTube",
+      "url": "https://www.youtube.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "Spotify",
+      "url": "https://open.spotify.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Tools",
+      "name": "Google",
+      "url": "https://www.google.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Tools",
+      "name": "Maps",
+      "url": "https://www.openstreetmap.org",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "Tools",
+      "name": "Drive",
+      "url": "https://drive.google.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "AI",
+      "name": "ChatGPT",
+      "url": "https://chatgpt.com",
+      "mode": "web",
+      "externalFallback": true
+    },
+    {
+      "category": "AI",
+      "name": "Gemini",
+      "url": "https://gemini.google.com",
+      "mode": "web",
+      "externalFallback": true
+    }
+  ],
+  "weather": {
+    "endpoint": "https://api.open-meteo.com/v1/forecast",
+    "requiresKey": false
+  },
+  "notes": "Catalog only; native integration pending. Third-party login, subscriptions and embedded browser support vary."
+}
