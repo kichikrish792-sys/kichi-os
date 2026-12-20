@@ -472,6 +472,8 @@ input::placeholder{color:#bcc6d3}
 .ui.xrApps.placing .mrState{top:max(env(safe-area-inset-top),18px)}
 @container(max-width:365px){.ui.xrApps .roomDock{gap:0;padding:4px}.ui.xrApps .roomDock button{padding:0 5px}}
 
+
+.ui.xrApps .palmPrompt{pointer-events:auto;z-index:9500}.palmPrompt{z-index:9500}
 </style>
 
 
@@ -1146,16 +1148,12 @@ function outlineHand(c,p,primary,pinched){
  if(n<3)tube(a,p[start+n+1],r,widths[n+1]*size)
  }
  }
- const lw=clamp(size*.017,1.6,3.4);
+ const lw=clamp(size*.009,.8,1.6);
  c.save();c.lineJoin='round';c.lineCap='round';
- if(!currentRoom&&!lite&&!checkRun&&cam.readyState>=2&&cam.videoWidth){
-  const rw=cam.videoWidth,rh=cam.videoHeight,k=Math.max(W()/rw,H()/rh);
-  c.save();c.clip(path);c.globalAlpha=keyboard.hidden?.64:.51;
-  if(useFront){c.translate(W(),0);c.scale(-1,1)}
-  try{c.drawImage(cam,(W()-rw*k)*.5,(H()-rh*k)*.5,rw*k,rh*k)}catch{}
-  c.restore()
- }
- c.fillStyle=pinched?'rgba(64,255,204,.17)':'rgba(203,249,255,.045)';c.fill(path);
+ const shade=c.createLinearGradient(p[0].x,p[0].y,p[9].x,p[9].y);
+ shade.addColorStop(0,'rgba(18,20,24,.48)');
+ shade.addColorStop(1,pinched?'rgba(35,39,44,.72)':'rgba(8,11,15,.64)');
+ c.fillStyle=shade;c.fill(path);
  c.restore();
  paintSilhouette(c,path,p,pinched,primary,lw,size);
 }
@@ -1170,13 +1168,13 @@ function paintSilhouette(c,path,p,pinched,primary,lw,size){
  mc.setTransform(sx,0,0,sy,-x*sx,-y*sy);
  mc.globalCompositeOperation='source-over';mc.lineJoin='round';mc.lineCap='round';
  mc.strokeStyle='rgba(4,28,36,.60)';mc.lineWidth=2*(lw+1.1);mc.stroke(path);
- mc.strokeStyle=pinched?'#56ffcf':primary?'#ebfcff':'#caf4ff';mc.lineWidth=2*lw;mc.stroke(path);
+ mc.strokeStyle=pinched?'#ffffff':primary?'#dce0e4b0':'#c4c9cf90';mc.lineWidth=2*lw;mc.stroke(path);
  mc.globalCompositeOperation='destination-out';mc.fillStyle='black';mc.fill(path);
  c.save();c.globalAlpha=primary?1:.76;c.drawImage(mask,0,0,width,height,x,y,width/sx,height/sy);
  if(primary){
  const a=pinched?{x:(p[4].x+p[8].x)*.5,y:(p[4].y+p[8].y)*.5}:p[8];
- c.beginPath();c.arc(a.x,a.y,pinched?8:3.1,0,Math.PI*2);
- c.fillStyle=pinched?'#63ffcf':'white';c.fill();c.strokeStyle='#184e54bb';c.lineWidth=1.2;c.stroke()
+ c.beginPath();c.arc(a.x,a.y,pinched?6:2.5,0,Math.PI*2);
+ c.fillStyle=pinched?'#ffffff':'#e9edf0';c.fill();c.strokeStyle='#184e54bb';c.lineWidth=1.2;c.stroke()
  }
  c.restore()
 }
@@ -1237,7 +1235,7 @@ async function beginHand(background=false){
  try{
  await Promise.race([getDetector(),new Promise((_,fail)=>setTimeout(()=>fail(new Error('timeout')),28000))]);
  if(id!==loadId||!stream)return;
- starting=false;tracking=true;handState=null;if(gaze)stopMotion();
+ starting=false;tracking=true;handState=null;
  update();if(background){showPrompt('Hold an open palm for 2 seconds')}else notify('Hold an open palm for 2 seconds. Pinch to select.',3200);sense();
   }catch(e){if(id===loadId){
  if(background){stopHand();leavePalmGate();notify('Hand controls unavailable. Tap any app or retry with the hand button.',4800)}
@@ -1403,7 +1401,7 @@ async function enableMotion(pointer=false){
  try{
  if(!window.DeviceOrientationEvent)throw Error('sensor');
  if(typeof DeviceOrientationEvent.requestPermission==='function'&&await DeviceOrientationEvent.requestPermission()!=='granted')throw Error('permission');
- if(pointer)stopHand();
+ // Hand tracking remains active alongside head pointing.
  motion=true;gaze=pointer;
  window.addEventListener('deviceorientation',orient);
  orientationTimer=setTimeout(()=>{if(!latestPose){stopMotion();notify('No orientation data. Check motion permissions, or use touch.',5200)}},3400);
@@ -1434,7 +1432,7 @@ function gazeLoop(t){
  reticle.hidden=false;
  let x=clamp(W()*(.5+angX*1.45),3,W()-3),y=clamp(H()*(.5-angY*1.9),3,H()-3);
  reticle.style.left=x+'px';reticle.style.top=y+'px';
- let target=pointTarget(x,y);
+ let target=handReady?null:pointTarget(x,y);
  if(target!==lastDwell){lastDwell=target;dwellFrom=t;doneDwell=false}
  const elapsed=target?t-dwellFrom:0;
  reticle.style.setProperty('--progress',Math.min(100,elapsed/11)+'%');
@@ -1514,7 +1512,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(reflow,130)
 document.addEventListener('fullscreenchange',()=>{if(split&&fullscreenViaVR&&!document.fullscreenElement){fullscreenViaVR=false;toggleSplit(false)}});
 addEventListener('pagehide',()=>{offCam();stopMotion();for(const p of panels.values())p.source?.getTracks().forEach(t=>t.stop())});
 Object.assign(controls,{
- settings,hand:handInfo,startHand:beginHand,split:splitInfo,startSplit:()=>toggleSplit(true),
+ settings,hand:handInfo,startHand:beginHand,split:splitInfo,startSplit:async()=>{toggleSplit(true);if(!split)return;if(!motion)await enableMotion(true);if(!tracking&&!starting)await beginHand(true)},
  screen:()=>openApp('share'),retry:()=>{dismiss();onCam()},
  cam:()=>{dismiss();if(stream){offCam();stopMotion();notify('Camera off')}else onCam()},
  swap:async()=>{dismiss();let on=tracking,frontNext=!useFront;offCam();useFront=frontNext;if(await onCam()&&on)beginHand()},
@@ -1722,8 +1720,7 @@ async function startCameraDesk(){
  if(currentRoom||roomStarting)return;
  dismiss();endKeys();leavePalmGate();if(split)toggleSplit(false);
  if(useFront)offCam();useFront=false;
- if(gaze)stopMotion();
- if(!motion&&window.DeviceOrientationEvent)enableMotion(false);
+ if(!motion&&window.DeviceOrientationEvent)enableMotion(true);
  launcher.style.left=launcher.style.top='';showDesk(false);recenter();
  if(!await onCam()){stopMotion();return}
  if(!tracking&&!starting)await beginHand();
@@ -1957,7 +1954,7 @@ function cameraResult(out,t){
  let lead=marks[0];
  try{lead=projectedHands(marks,t,projectFinger)}catch{clearOutline()}
  if(lead)lastSeen=t;
- if(!placeTarget&&sheet.hidden&&!drag&&xrPalm(openPalm2d(lead,W(),H()),t,lead?.[0]).fire){resetPoint();xrApps();return}
+ if(!placeTarget&&sheet.hidden&&!drag&&xrPalm(openPalm2d(lead,W(),H()),t,lead?.[0]).fire){resetPoint();offerApps();return}
  trackMarks(lead,t,projectFinger,(x,y)=>{
   if(inRoomView()&&sheet.hidden){const hit=rayFromScreen(x,y);if(hit||move)applyPick(hit)}
  });
@@ -1971,7 +1968,7 @@ function trackXR(t,f){
  if(!overlay)return;
  if(Array.from(session.inputSources).some(i=>i.hand)){
   handOff('Headset hand controls');
-  if(sheet.hidden&&f.getJointPose)try{const hand=readXRHand(f,session,space);if(xrPalm(!!hand,t,hand).fire)xrApps()}catch{}
+  if(sheet.hidden&&f.getJointPose)try{const hand=readXRHand(f,session,space);if(xrPalm(!!hand,t,hand).fire)offerApps()}catch{}
   return
  }
  const v=viewPose.views[0];
@@ -2404,9 +2401,13 @@ function newPalmClock(){
 const observePalm=newPalmClock();
 let waitingPalm=false;
 const promptPalm=document.createElement('div');promptPalm.className='palmPrompt';promptPalm.hidden=true;
-promptPalm.innerHTML=icon('Hand',25)+'<span></span><button data-cmd="home">Open apps</button>';
+promptPalm.innerHTML=icon('Hand',25)+'<span></span><button data-cmd="palmApps">Open apps</button>';
 ui.append(promptPalm);
 const palmIndicator=document.createElement('div');palmIndicator.className='palmProgress';palmIndicator.hidden=true;ui.append(palmIndicator);
+function offerApps(){
+ $('span',promptPalm).textContent='App grid';promptPalm.hidden=false;
+}
+controls.palmApps=()=>{promptPalm.hidden=true;if(currentRoom)xrApps();else showPalmMenu()};
 function showPrompt(text){
  if(!waitingPalm)return;
  $('span',promptPalm).textContent=text;promptPalm.hidden=false
@@ -2430,13 +2431,13 @@ function palmStep(m,t){
   }
   observePalm(false,t);palmIndicator.hidden=true;return false
  }
- if(currentRoom||checkRun||!sheet.hidden||drag||(!waitingPalm&&!launcher.hidden)){
+ if(currentRoom||checkRun||!sheet.hidden||drag||(!waitingPalm&&!launcher.hidden)||!promptPalm.hidden){
  observePalm(false,t);palmIndicator.hidden=true;return false
  }
  const open=openPalm2d(m,cam.videoWidth,cam.videoHeight);
  const status=observePalm(open,t,m?.[0]);
  if(!open){palmIndicator.hidden=true;return false}
- if(status.fire){releaseRequired=true;showPalmMenu(m);return true}
+ if(status.fire){releaseRequired=true;offerApps();return true}
  if(status.progress>0){
  const pos=actualPoint(m[9]);
  palmIndicator.style.left=clamp(pos.x,38,W()-38)+'px';
