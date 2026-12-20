@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kichi OS</title>
+<style>body{background:#0e2030;color:#efffff;font:16px/1.5 system-ui;margin:16px}button,textarea{font:inherit;background:#19374a;color:#98f5dc;border:1px solid #52768a;border-radius:12px;padding:10px;margin:4px}video,textarea{width:95%}video{max-height:78vh}button:disabled{opacity:.45}body:fullscreen{background:black}</style><div id="panel"><button id="enter">Start AR</button><button id="exit" hidden>Exit</button><p id="note">Checking WebXR…</p><time></time></div><canvas hidden></canvas>
+<script>
+const panel=document.querySelector('#panel'),note=document.querySelector('#note'),enter=document.querySelector('#enter'),leave=document.querySelector('#exit')
+let session
+function fallback(){enter.hidden=true;note.textContent='Immersive WebXR unavailable. Close this window and tap Camera / MR for the in-app workspace.'}
+async function check(){
+ try{if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-ar'))return fallback()
+ note.textContent='Start a WebXR clock overlay here.'}catch{fallback()}
+}
+check()
+setInterval(()=>document.querySelector('time').textContent=new Date().toLocaleTimeString(),500)
+enter.onclick=async()=>{
+ try{
+ session=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['dom-overlay'],domOverlay:{root:panel}})
+ session.onend=()=>{leave.hidden=true;enter.hidden=false;note.textContent='Session ended'}
+ const gl=document.querySelector('canvas').getContext('webgl',{alpha:true,xrCompatible:true})
+ await gl.makeXRCompatible()
+ const layer=new XRWebGLLayer(session,gl)
+ session.updateRenderState({baseLayer:layer})
+ function draw(t,f){gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);f.session.requestAnimationFrame(draw)}
+ session.requestAnimationFrame(draw);leave.hidden=false;enter.hidden=true;note.textContent='Kichi OS'
+ }catch(e){if(session)session.end().catch(()=>{});fallback()}
+}
+leave.onclick=()=>session.end()
+</script>

@@ -1,0 +1,42 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#081724;color:white;font:15px sans-serif}video{width:100%;height:100%;object-fit:cover;position:absolute}span{position:fixed;bottom:53px;left:10px;background:#132736dd;padding:6px}</style>
+<video muted autoplay playsinline></video><span>Starting camera…</span>
+<script type="module">
+const video=document.querySelector('video'),msg=document.querySelector('span')
+try{
+ video.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640}},audio:false})
+ await video.play()
+ msg.textContent='Loading hand controls…'
+ const {FilesetResolver,HandLandmarker}=await import('./vision/vision_bundle.mjs')
+ const files=await FilesetResolver.forVisionTasks('./vision')
+ const tracker=await HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./vision/hand.task'},runningMode:'VIDEO',numHands:1})
+ let palm=0,held=false,pinched=false,x=.5,y=.5,last=0,seen=false
+ function frame(now){
+   requestAnimationFrame(frame)
+   if(now-last<65||video.readyState<2)return
+   last=now
+   const p=tracker.detectForVideo(video,now).landmarks[0]
+   if(!p){msg.textContent='Show hand · open palm for menu';palm=0;held=false;pinched=false;seen=false;Pointer.hand(0,0,-1);return}
+   const dist=(a,b)=>Math.hypot((p[a].x-p[b].x)*video.videoWidth,(p[a].y-p[b].y)*video.videoHeight)
+   const ratio=dist(4,8)/Math.max(1,dist(5,17))
+   const open=[8,12,16,20].every(i=>dist(i,0)>dist(i-2,0)*1.13)&&ratio>.65
+   const scale=Math.max(innerWidth/video.videoWidth,innerHeight/video.videoHeight)
+   let u=.5+(p[8].x-.5)*video.videoWidth*scale/innerWidth*1.2
+   let v=.5+(p[8].y-.5)*video.videoHeight*scale/innerHeight*1.2
+   if(open){
+     if(!palm)palm=now
+     if(!held&&now-palm>=2000){held=true;Pointer.hand(x,y,2)}
+     msg.textContent=held?'Menu toggled':'Palm · hold 2 seconds'
+   }else{
+     palm=0;held=false
+     let tap=seen&&!pinched&&ratio<.32
+     if(ratio<.32)pinched=true
+     if(ratio>.52)pinched=false
+     if(!pinched||!seen){x=seen?.6*x+.4*u:u;y=seen?.6*y+.4*v:v}
+     Pointer.hand(x,y,tap?1:0);seen=true
+     msg.textContent=pinched?'Pinch':'Point · pinch to select'
+   }
+ }
+ requestAnimationFrame(frame)
+}catch(e){msg.textContent=(video.srcObject?'Hand tracking':'Camera')+' unavailable · '+e.message}
+</script>

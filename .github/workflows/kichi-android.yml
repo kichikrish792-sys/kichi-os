@@ -22,12 +22,17 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0 build-tools;34.0.0'
+      - name: Bundle offline hand tracking
+        run: bash android/vision.sh
       - run: gradle -p android assembleDebug
       - run: |
+          cp android/app/src/main/assets/mirror.html mirror.html
           cp android/app/build/outputs/apk/debug/app-debug.apk Kichi-OS.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Kichi-OS.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Kichi-OS-APK
-          path: Kichi-OS.apk
+          path: |
+            Kichi-OS.apk
+            mirror.html
           if-no-files-found: error

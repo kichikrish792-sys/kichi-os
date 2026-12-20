@@ -1,0 +1,25 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kichi OS</title>
+<style>body{background:#0e2030;color:#efffff;font:16px/1.5 system-ui;margin:16px}button,textarea{font:inherit;background:#19374a;color:#98f5dc;border:1px solid #52768a;border-radius:12px;padding:10px;margin:4px}video,textarea{width:95%}video{max-height:78vh}button:disabled{opacity:.45}body:fullscreen{background:black}</style><h2>Kichi OS</h2>
+<video autoplay playsinline muted controls></video>
+<p>Same Wi-Fi · Share only with your own device. Keep both pages open. Exchange the codes privately.</p>
+<button id="send">1 · Share PC screen</button><button id="receive">2 · Receive on phone</button><button id="finish">3 · Connect PC</button>
+<p id="statusLine">On PC use Chrome or Edge. Choose a screen and copy the generated offer to the phone. Paste it below and tap Receive. Send the answer back to the PC, paste it and tap Connect.</p>
+<textarea rows="3" placeholder="Paste offer or answer"></textarea><button id="copy">Copy code</button><button onclick="location.reload()">Stop</button>
+<script>
+const pc=new RTCPeerConnection({iceServers:[]}),box=document.querySelector('textarea'),video=document.querySelector('video'),info=document.querySelector('#statusLine')
+pc.ontrack=e=>{video.srcObject=new MediaStream([e.track])}
+pc.onconnectionstatechange=()=>info.textContent=pc.connectionState
+async function output(desc){
+ await pc.setLocalDescription(desc)
+ if(pc.iceGatheringState!=='complete')await new Promise(done=>{pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')done()};setTimeout(done,5000)})
+ box.value=JSON.stringify(pc.localDescription);info.textContent='Copy '+desc.type+' to the other device'
+}
+function action(id,fn){document.getElementById(id).onclick=async()=>{try{await fn()}catch(e){info.textContent=e.message+' · Stop to reset'}}}
+action('send',async()=>{
+ const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:false})
+ video.srcObject=stream;const track=stream.getVideoTracks()[0];track.onended=()=>pc.close();pc.addTrack(track,stream);await output(await pc.createOffer())
+})
+action('receive',async()=>{await pc.setRemoteDescription(JSON.parse(box.value));await output(await pc.createAnswer())})
+action('finish',()=>pc.setRemoteDescription(JSON.parse(box.value)))
+action('copy',async()=>{box.select();await navigator.clipboard.writeText(box.value);info.textContent='Copied'})
+</script>

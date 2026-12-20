@@ -1,0 +1,5 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kichi OS</title>
+<style>body{background:#0e2030;color:#efffff;font:16px/1.5 system-ui;margin:16px}button,textarea{font:inherit;background:#19374a;color:#98f5dc;border:1px solid #52768a;border-radius:12px;padding:10px;margin:4px}video,textarea{width:95%}video{max-height:78vh}button:disabled{opacity:.45}body:fullscreen{background:black}</style><h2>Chennai</h2><p>Loading…</p>Weather data by Open-Meteo<script>
+const p=document.querySelector('p')
+fetch('https://api.open-meteo.com/v1/forecast?latitude=13.08&longitude=80.27&current=temperature_2m,relative_humidity_2m&timezone=Asia%2FKolkata').then(r=>r.json()).then(({current:c})=>p.textContent=c.temperature_2m+' °C · '+c.relative_humidity_2m+'% humidity · '+c.time).catch(()=>p.textContent='Weather unavailable')
+</script>
