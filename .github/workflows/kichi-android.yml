@@ -9,7 +9,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,9 +20,14 @@ jobs:
         with:
           gradle-version: '8.9'
       - uses: android-actions/setup-android@v3
-      - run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0 build-tools;34.0.0'
       - run: gradle -p android assembleDebug
+      - run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk Kichi-OS.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose Kichi-OS.apk
       - uses: actions/upload-artifact@v4
         with:
           name: Kichi-OS-APK
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: Kichi-OS.apk
+          if-no-files-found: error
