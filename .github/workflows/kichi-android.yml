@@ -36,3 +36,19 @@ jobs:
             Kichi-OS.apk
             mirror.html
           if-no-files-found: error
+      - name: Check LAN video and WebXR fallback
+        run: |
+          python3 -m venv "$RUNNER_TEMP/checks"
+          "$RUNNER_TEMP/checks/bin/pip" install playwright==1.52.0
+          cd android/app/src/main/assets
+          "$RUNNER_TEMP/checks/bin/python" "$GITHUB_WORKSPACE/android/browser_test.py"
+      - name: Enable emulator acceleration
+        run: |
+          sudo chown "$USER" /dev/kvm
+      - name: Android launch and navigation smoke test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash android/smoke.sh

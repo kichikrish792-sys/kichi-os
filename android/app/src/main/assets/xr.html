@@ -3,7 +3,7 @@
 <script>
 const panel=document.querySelector('#panel'),note=document.querySelector('#note'),enter=document.querySelector('#enter'),leave=document.querySelector('#exit')
 let session
-function fallback(){enter.hidden=true;note.textContent='Immersive WebXR unavailable. Close this window and tap Camera / MR for the in-app workspace.'}
+function fallback(){if(window.Workspace){Workspace.fallback();return}enter.hidden=true;note.textContent='Immersive WebXR unavailable. Close this window and tap Camera / MR for the in-app workspace.'}
 async function check(){
  try{if(!navigator.xr||!await navigator.xr.isSessionSupported('immersive-ar'))return fallback()
  note.textContent='Start a WebXR clock overlay here.'}catch{fallback()}

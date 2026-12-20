@@ -116,7 +116,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         key(tools,"Cinema",()->{Pane p=top();if(p==null)p=open("YouTube","https://m.youtube.com");p.cinema();});
         key(tools,"PC",()->open("PC","local:mirror.html"));
         key(tools,"Bluetooth",()->launch(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)));
-        menu=row(true);surface(menu,0xfa102330);
+        menu=row(true);menu.setClickable(true);surface(menu,0xfa102330);
         desk.addView(menu,-1,-1);
         LinearLayout line=row(false);menu.addView(line,-1,dp(52));
         query=new EditText(this);query.setHint("Search apps or web");query.setSingleLine();
@@ -348,11 +348,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
         w.setWebChromeClient(new WebChromeClient(){
             public void onPermissionRequest(PermissionRequest r){
-                if((tracking||file.equals("xr.html"))&&ORIGIN.equals(r.getOrigin().toString())&&checkSelfPermission("android.permission.CAMERA")==0
+                if((tracking||file.equals("xr.html"))&&"https".equals(r.getOrigin().getScheme())&&"appassets.androidplatform.net".equals(r.getOrigin().getHost())&&checkSelfPermission("android.permission.CAMERA")==0
                     &&Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
                     r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});else r.deny();
             }
         });
+        if(file.equals("xr.html"))w.addJavascriptInterface(new Object(){
+            @JavascriptInterface public void fallback(){runOnUiThread(()->{
+                if(isFinishing()||isDestroyed())return;
+                for(Pane p:new ArrayList<>(panes))if(p.web==w){
+                    p.close();if(camera==null)toggleCamera();say("WebXR unavailable · camera overlay enabled");break;
+                }
+            });}
+        },"Workspace");
         if(tracking)w.addJavascriptInterface(new Object(){
             @JavascriptInterface public void hand(float x,float y,int kind){
                 runOnUiThread(()->{if(camera!=w)return;
