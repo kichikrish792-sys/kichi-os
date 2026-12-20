@@ -474,6 +474,54 @@ input::placeholder{color:#bcc6d3}
 
 
 .ui.xrApps .palmPrompt{pointer-events:auto;z-index:9500}.palmPrompt{z-index:9500}
+.launcher::before{content:"Menu · App grid";position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#10202ddd;border:1px solid #ffffff55;border-radius:18px;padding:5px 14px;font-size:13px;color:white;pointer-events:none;margin-bottom:8px}
+
+/* Spatial keyboard and binocular virtual UI */
+.keyboard{transform:perspective(850px) rotateX(24deg);transform-origin:50% 50%;box-shadow:0 18px 35px #0007,0 3px 0 #63798a88;}
+.split #left .panel{transform:translateX(7px)}
+.split #right .panel{transform:translateX(-7px)}
+.split #left .keyboard{transform:translateX(11px) perspective(850px) rotateX(24deg)}
+.split #right .keyboard{transform:translateX(-11px) perspective(850px) rotateX(24deg)}
+
+/* One grid for touch, the palm menu and the WebXR overlay. */
+.ui .world .launcher{
+ grid-template-columns:repeat(3,minmax(0,1fr));width:min(94cqw,90cqh,550px);
+ top:48%;gap:clamp(8px,2.6cqh,26px) 0!important;
+}
+.ui .world .launcher .app{gap:clamp(4px,.85cqh,9px);font-size:clamp(12px,3.1cqw,16px);min-width:0;white-space:nowrap}
+.ui .world .launcher .bubble{width:min(17cqw,10.2cqh,88px);height:min(17cqw,10.2cqh,88px)}
+.ui .world .launcher .live{bottom:-6px}
+.ui nav [data-cmd=home]{flex-direction:column;gap:1px}
+.ui nav [data-cmd=home] svg{width:20px;height:20px}
+.ui nav [data-cmd=home] .hint{position:static;display:block;padding:0;background:none;box-shadow:none;font-size:11px;font-weight:550}
+.ui.xrApps:has(.launcher:not([hidden])) .mrState{display:none}
+@container(max-height:540px){
+ .ui .world .launcher{width:min(88cqw,111cqh);gap:1.9cqh 0!important}
+ .ui .world .launcher::before{display:none}
+ .ui .world .launcher .app{gap:3px;font-size:12px}
+ .ui .world .launcher .bubble{width:min(14cqw,11.5cqh);height:min(14cqw,11.5cqh)}
+}
+@container(max-height:370px){
+ .ui .world .launcher .app{font-size:11px}
+ .ui .world .launcher .bubble{width:min(13cqw,10.3cqh);height:min(13cqw,10.3cqh)}
+}
+.memory{flex:1;display:flex;flex-direction:column;min-height:100%;padding:10px;gap:8px}
+.memoryStage{position:relative;flex:1;min-height:90px;border-radius:13px;overflow:hidden;background:radial-gradient(ellipse at 30% 0%,#24495d,#0d1b2c 74%)}
+.memoryCanvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:move}
+.memoryEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;flex-direction:column;color:#acfff0}
+.memoryEmpty span{font-size:15px;font-weight:550}
+.memoryStatus{font-size:13px;color:#d7e9f3;line-height:1.4}
+.memoryActions{display:flex;gap:6px;flex-wrap:wrap}
+.memoryActions button{flex:1;min-height:40px;white-space:normal;line-height:1.2;padding:6px 10px;font-size:14px;border-radius:13px}
+.memoryActions [aria-pressed=true]{background:var(--mint);color:#0c2e31}
+.memoryDepth{display:flex;align-items:center;gap:10px;font-size:13px}
+.memoryDepth input{flex:1;min-width:30px;accent-color:var(--mint)}
+.memoryDepth output{min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+@container(max-width:450px){
+ .memory{padding:7px;gap:6px}
+ .memoryActions button{padding:4px;font-size:12px;min-height:39px}
+ .memoryStatus,.memoryDepth{font-size:12px}
+}
 </style>
 
 
@@ -493,7 +541,7 @@ input::placeholder{color:#bcc6d3}
 </header>
 <div class="world">
   <div class="windows"></div>
-  <main class="launcher" aria-label="Apps"></main>
+  <main class="launcher" aria-label="Apps" hidden></main>
 </div>
 <div class="keyboard" hidden></div>
 <div class="overlay" hidden></div>
@@ -558,6 +606,7 @@ const left=$('#left'),ui=$('.ui',left),right=$('#right'),other=$('.ui',right),wo
 const icon=(name,size=22)=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[name]+'</svg>';
 const clamp=(v,m,M)=>Math.max(m,Math.min(M,v));
 const W=()=>ui.clientWidth,H=()=>ui.clientHeight;
+const androidShell=location.origin==='https://appassets.androidplatform.net';
 const view=()=>ui.getBoundingClientRect().width/W();
 let stack=1,dx=0,dy=0,focusField=null,shift=false,numeric=false,to,ticker,controls={},drag=null,split=false;
 let motion=false,stream=null,tracking=false,handReady=false,gaze=false,useFront=false;
@@ -576,12 +625,14 @@ music:glyph('linear-gradient(145deg,#ff8b92,#fe315e 62%,#e41956)','<path d="M38 
 calc:glyph('linear-gradient(135deg,#555b69,#131620 76%)','<g fill="#d7d9e1"><circle cx="34" cy="33" r="14"/><circle cx="66" cy="33" r="14"/><circle cx="34" cy="66" r="14"/></g><circle cx="66" cy="66" r="14" fill="#ff9c24"/><path d="M27 33h14m-7-7v14m25-7h14M29 61l10 10m0-10L29 71" stroke="#2b303b" stroke-width="3.3" stroke-linecap="round"/><path d="M60 63h12m-12 6h12" stroke="#fff" stroke-width="3.3" stroke-linecap="round"/>'),
 clock:glyph('linear-gradient(120deg,#fffffe,#f6f5ee)',Array.from({length:12},(_,i)=>'<path d="M50 10v6" transform="rotate('+i*30+' 50 50)" stroke="#252936" stroke-width="2.6" stroke-linecap="round"/>').join('')+'<g stroke="#1f2534" stroke-linecap="round" stroke-width="5"><path d="M50 50V27" data-hour=""/><path d="M50 50V18" data-minute=""/></g><path d="M50 54V13" data-second="" stroke="#ff5427" stroke-width="2"/><circle cx="50" cy="50" r="3.2" fill="#ff5427"/>')
 };
+motif.memories=glyph('linear-gradient(145deg,#4cc7c0,#4855a8)','<path d="M12 76L39 32L55 55L68 40L88 76Z" fill="white"/><circle cx="70" cy="24" r="9" fill="#ffe8a0"/>');
 const apps={
+ memories:['Spatial Memories AI','Images',620,470],
  web:['Browser','Globe',660,440],youtube:['YouTube','Play',640,428],photos:['Photos','Images',510,396],notes:['Notes','NotebookPen',438,354],
  cinema:['Cinema','Film',620,424],music:['Music','Music',390,296],calc:['Calculator','Calculator',325,418],clock:['Clock','Clock',350,262],
  remote:['PC screen','MonitorUp',660,450],share:['Screen share','MonitorUp',650,448]
 };
-launcher.innerHTML=Object.keys(motif).map(k=>'<button data-app="'+k+'" class="app">'+motif[k]+'<span>'+apps[k][0]+'</span><span class="live" hidden></span></button>').join('');
+launcher.innerHTML=Object.keys(motif).map(k=>'<button data-app="'+k+'" class="app" aria-label="'+apps[k][0]+'">'+motif[k]+'<span>'+(k==='memories'?'Memories AI':apps[k][0])+'</span><span class="live" hidden></span></button>').join('');
 tray.innerHTML=[['home','Grid','Apps'],['arrange','Layers','Open windows'],null,['roomInfo','ScanLine','Mixed reality'],null,['cam','Camera','Start camera'],['hand','Hand','Hand controls'],['split','Goggles','VR Box'],['settings','Settings2','Settings']].map(d=>d?'<button data-cmd="'+d[0]+'" aria-label="'+d[2]+'" class="'+(d[0]==='cam'?'cameraBtn':d[0]==='roomInfo'?'mrBtn':'')+'">'+icon(d[1],d[0]==='cam'?21:24)+'<span class="'+(d[0]==='roomInfo'?'':'hint')+'">'+d[2]+'</span></button>':'<i class="sep"></i>').join('');
 $('[data-cmd=help]',ui).innerHTML=icon('CircleHelp',21);$('.quickKeyboard',ui).innerHTML=icon('Keyboard',21);
 function tick(){
@@ -610,6 +661,7 @@ function update(){
 }
 function showDesk(on=true){
  launcher.hidden=on;desk.hidden=!on;
+ if(on)panels.get('memories')?.refreshMemory?.();
  if(currentRoom?.domOverlayState)$('[data-cmd=xrApps]',roomDock)?.setAttribute('aria-pressed',String(!on&&!inRoomView()));
  update();tick()
 }
@@ -621,7 +673,7 @@ function dialog(title,body,kind='info'){
 }
 function choice(cmd,ico,label,value='',on=false){return '<button data-cmd="'+cmd+'" class="choice '+(on?'on':'')+'"><span class="row">'+icon(ico,20)+label+'</span><b>'+(value||icon('ChevronRight',19))+'</b></button>'}
 function help(){
- dialog('Using Kichi OS',choice('deviceCheck','ScanLine','Device check')+choice('tamil','Type','Tanglish guide')+'<p><strong>Apps</strong> opens the launcher. Open several apps, then choose the layers button to switch or arrange them.</p><p><strong>Move</strong> a window by its title or white bar. Drag the bottom corner to resize it. Tap the keyboard icon at the top to type. Drag its white bar with a finger or pinch. Choose Hold to type by pointing for a moment.</p><p><strong>Start camera</strong> replaces the wallpaper with a live view. Hand and head controls are optional. Keep your phone steady for pinching.</p><p>Use VR Box while seated. The camera view can lag and has no depth perception. Remove the viewer before moving.</p>'+choice('settings','Settings2','Settings')+choice('dismiss','Check','Got it'))
+ dialog('Using Kichi OS',choice('deviceCheck','ScanLine','Device check')+choice('tamil','Type','Tanglish guide')+'<p><strong>Apps</strong> opens or closes the grid. With hand controls on, hold an open palm for 2 seconds. Point at an app, then pinch your thumb and index finger together. Open several apps, then choose the layers button to switch or arrange them.</p><p><strong>Move</strong> a window by its title or white bar. Drag the bottom corner to resize it. Tap the keyboard icon at the top to type. Drag its white bar with a finger or pinch. Choose Hold to type by pointing for a moment.</p><p><strong>Start camera</strong> replaces the wallpaper with a live view. Hand and head controls are optional. Keep your phone steady for pinching.</p><p>Use VR Box while seated. The camera view can lag and has no depth perception. Remove the viewer before moving.</p>'+choice('settings','Settings2','Settings')+choice('dismiss','Check','Got it'))
 }
 function limit(p,x,y,w,h){
  const ceiling=H()<540?47:Math.min(80,H()*.102),floor=H()<540?70:Math.max(110,H()*.045+95);
@@ -637,7 +689,7 @@ function fit(p,center=false){
 function front(p){if(!p)return;$('.front',desk)?.classList.remove('front');p.classList.add('front');p.style.zIndex=++stack}
 function selectPanel(p){
  if(currentRoom){showRoomView(false);if(p&&p.style.visibility==='hidden')clearPin(p)}
- if(!p)return;endKeys();dismiss();showDesk();p.hidden=false;front(p);recenter();
+ if(!p)return;endKeys();dismiss();showDesk();p.hidden=false;p.refreshMemory?.();front(p);
  if(!p.style.width){let [,,w,h]=apps[p.dataset.id];let n=(panels.size-1)%4;
  limit(p,(W()-w)/2+30*n,(H()-h)/2-26+n*19,w,h)
  }else fit(p)
@@ -650,7 +702,7 @@ function openApp(k){
  p.innerHTML='<div class="bar" data-move><span class="caption">'+icon(sym)+title+'</span>'+button('min','Minus','Minimize')+button('max','Maximize2','Change size')+button('close','X','Close')+'</div><div class="content"></div><div class="handle" data-move title="Drag to move"></div><div class="resizer" data-size title="Resize"></div>';
  desk.append(p);panels.set(k,p);selectPanel(p);
  let area=$('.content',p);
- if(k==='notes'){
+ if(k==='memories'){setupMemories(p,area)}else if(k==='notes'){
  area.innerHTML='<textarea class="field" spellcheck="true" aria-label="Notes" placeholder="Write a note…" maxlength="60000"></textarea><div class="topline" style="padding:2px 8px"><span class="muted save">On this device</span><div class="row">'+button('download','Download','Save text file')+button('keys','Keyboard','Floating keyboard')+'</div></div>';
  let input=$('textarea',p);
  try{input.value=localStorage.getItem('vizhi-notes')||''}catch{$('.save',p).textContent='Session only'}
@@ -671,6 +723,147 @@ function openApp(k){
  }
  update();if(k==='notes')startKeys(p)
 }
+
+let memoryModelPromise;
+function loadMemoryModel(){
+ // Load on demand. The selected photo is passed to the model in memory.
+ if(!memoryModelPromise)memoryModelPromise=import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2/dist/transformers.min.js')
+  .then(async m=>{
+   m.env.allowLocalModels=false;
+   const estimate=await m.pipeline('depth-estimation','onnx-community/depth-anything-v2-small',{device:'wasm',dtype:'q8'});
+   return pixels=>estimate(new m.RawImage(pixels.data,pixels.width,pixels.height,4).rgb())
+  }).catch(err=>{memoryModelPromise=null;throw err});
+ return memoryModelPromise
+}
+function normalizedDepth(raw,w,h){
+ if(!raw?.data||!raw.width||!raw.height)throw Error('Missing depth map');
+ const values=new Float32Array(w*h);
+ for(let y=0;y<h;y++){
+  const row=Math.floor(y*raw.height/h)*raw.width;
+  for(let x=0;x<w;x++)values[y*w+x]=raw.data[(row+Math.floor(x*raw.width/w))*(raw.channels||1)]/255
+ }
+ return values
+}
+function setupMemories(panel,area){
+ area.innerHTML=`<section class="memory">
+  <div class="memoryStage"><canvas class="memoryCanvas" aria-label="Photo preview"></canvas>
+   <div class="memoryEmpty">${icon('Images',34)}<span>See your photo in depth</span></div>
+  </div>
+  <input type="file" accept="image/*" hidden>
+  <div class="memoryStatus" role="status">Choose a photo from this device. The first AI download needs internet. Your photo stays in this browser.</div>
+  <div class="memoryDepth" hidden><label>Depth strength</label><input aria-label="Depth strength" type="range" min="0" max="100" value="45"><output>45%</output></div>
+  <div class="memoryActions">
+   <button class="tool" data-memory="pick">Choose photo</button>
+   <button class="primary" data-memory="ai" disabled>Generate AI depth</button>
+   <button class="tool" data-memory="view" aria-pressed="false" disabled>Immersive view</button>
+  </div></section>`;
+ const find=q=>area.querySelector(q),file=find('input[type=file]'),canvas=find('canvas'),status=find('.memoryStatus');
+ const ai=find('[data-memory=ai]'),view=find('[data-memory=view]'),strength=find('input[type=range]');
+ let source,pixels,depth,version=0,busy=false,immersive=false,expanded=false,angle=0,vertical=0,baseHeading=null;
+ const frames=new WeakMap();
+ function paint(target,eye=0){
+  if(!source||panel.hidden||desk.hidden)return;
+  const w=source.width,h=source.height;
+  if(target.width!==w||target.height!==h){target.width=w;target.height=h}
+  const c=target.getContext('2d');
+  let frame=frames.get(target);
+  if(!frame||frame.source!==source){frame={source};frames.set(target,frame)}
+  if(!depth){
+   if(!frame.preview){c.putImageData(source,0,0);frame.preview=true}
+   return
+  }
+  const power=Number(strength.value)/100;
+  const dx=Math.round((angle+eye)*power*w*.10),dy=Math.round(vertical*power*h*.06);
+  if(frame.dx===dx&&frame.dy===dy&&frame.depth===depth)return;
+  if(!frame.out){
+   frame.out=c.createImageData(w,h);frame.z=new Float32Array(w*h);
+   frame.colors=new Uint32Array(frame.out.data.buffer)
+  }
+  const {z,colors}=frame;z.fill(-1);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+   const i=y*w+x,d=depth[i],xx=x+Math.round(dx*(d-.5)),yy=y+Math.round(dy*(d-.5));
+   if(xx<0||xx>=w||yy<0||yy>=h)continue;
+   const j=yy*w+xx;
+   if(d>=z[j]){z[j]=d;colors[j]=pixels[i]}
+  }
+  // Fill disocclusions with a neighbour in the same scanline.
+  for(let y=0;y<h;y++){
+   let last=-1;
+   for(let j=y*w;j<(y+1)*w;j++){
+    if(z[j]>=0)last=j;
+    else colors[j]=last>=0?colors[last]:pixels[j]
+   }
+  }
+  c.putImageData(frame.out,0,0);
+  frame.dx=dx;frame.dy=dy;frame.depth=depth
+ }
+ function refresh(){paint(canvas,split?-.32:0)}
+ panel.memoryPaint=paint;panel.refreshMemory=refresh;
+ find('[data-memory=pick]').onclick=()=>{
+  if(currentRoom){notify('Choose your photo before entering WebXR.');return}
+  file.click()
+ };
+ function setImmersive(on){
+  immersive=on;baseHeading=null;
+  view.textContent=on?'Exit immersive view':'Immersive view';view.setAttribute('aria-pressed',String(on));
+  if(on){expanded=!panel.kichiRestoreBounds;if(expanded)sizeToggle(panel)}
+  else if(expanded&&panel.kichiRestoreBounds)sizeToggle(panel);
+  refresh()
+ }
+ file.onchange=async()=>{
+  const selected=file.files[0];if(!selected)return;
+  file.value='';
+  const token=++version;let bitmap;
+  ai.disabled=true;
+  try{
+   bitmap=await createImageBitmap(selected);if(token!==version)return;
+   const scale=Math.min(1,640/Math.max(bitmap.width,bitmap.height));
+   const w=Math.max(1,Math.round(bitmap.width*scale)),h=Math.max(1,Math.round(bitmap.height*scale));
+   const tmp=document.createElement('canvas');tmp.width=w;tmp.height=h;
+   const c=tmp.getContext('2d');c.drawImage(bitmap,0,0,w,h);
+   source=c.getImageData(0,0,w,h);pixels=new Uint32Array(source.data.buffer);
+   depth=null;angle=vertical=0;
+   if(immersive)setImmersive(false);
+   view.disabled=true;
+   find('.memoryEmpty').hidden=true;find('.memoryDepth').hidden=true;
+   status.textContent='Photo ready. Tap Generate AI depth. The first model download may take a few minutes.';
+   refresh()
+  }catch(e){if(token===version)status.textContent='Could not read the photo. Try a JPEG or PNG.'}
+  finally{bitmap?.close();if(token===version)ai.disabled=busy||!source}
+ };
+ ai.onclick=async()=>{
+  if(!source||busy)return;
+  const token=version;busy=true;ai.disabled=true;
+  try{
+   status.textContent='Loading the AI model. Keep this tab open…';
+   const estimate=await loadMemoryModel();if(token!==version)return;
+   status.textContent='Estimating depth on this device…';
+   const result=await estimate(source);if(token!==version)return;
+   depth=normalizedDepth(result.depth,source.width,source.height);
+   find('.memoryDepth').hidden=false;view.disabled=false;
+   status.textContent='Move across your photo, or tilt your phone in immersive view. Depth is estimated.';
+   refresh()
+  }catch(e){
+   if(token===version)status.textContent='AI depth could not load. Check your connection and available memory, then try again.'
+  }finally{busy=false;ai.disabled=!source}
+ };
+ view.onclick=()=>setImmersive(!immersive);
+ strength.oninput=()=>{find('output').textContent=strength.value+'%';refresh()};
+ canvas.onpointermove=e=>{
+  if(!depth)return;
+  const r=canvas.getBoundingClientRect();
+  angle=clamp((e.clientX-r.left)/r.width*2-1,-1,1);vertical=clamp((e.clientY-r.top)/r.height*2-1,-1,1);refresh()
+ };
+ let last=0;
+ function motionPhoto(e){
+  if(panel.hidden||desk.hidden||!depth||!immersive||e.alpha==null||performance.now()-last<80)return;
+  last=performance.now();if(baseHeading===null)baseHeading=e.alpha;
+  angle=clamp((((e.alpha-baseHeading+540)%360)-180)/25,-1,1);refresh()
+ }
+ window.addEventListener('deviceorientation',motionPhoto);
+ panel.disposeMemory=()=>{version++;window.removeEventListener('deviceorientation',motionPhoto);source=pixels=depth=null}
+}
+
 function active(){return [...panels.values()].filter(p=>!p.hidden).sort((a,b)=>+b.style.zIndex- +a.style.zIndex)[0]}
 function hidePanel(p,remove){
  if(!p)return;clearPin(p);
@@ -679,9 +872,9 @@ function hidePanel(p,remove){
  if(p.dataset.id!=='remote')$('video,audio',p)?.pause();if($('iframe',p))remove=true;
  if(p.dataset.id==='remote'&&remove)endLink(false);
  if(remove||p.dataset.id==='share'){
- clearMedia(p);panels.delete(p.dataset.id);p.remove()
+ p.disposeMemory?.();clearMedia(p);panels.delete(p.dataset.id);p.remove()
  }
- if(!active())showDesk(false);else front(active());update()
+ if(!active())showDesk(true);else front(active());update()
 }
 function switcher(){
  if(!panels.size){notify('Open an app first. Your windows will appear here.');return}
@@ -838,30 +1031,33 @@ function endKeys(){
  if(drag?.isKeyboard)drag=null;
  focusField=null;keyboard.hidden=true;tray.hidden=false;ui.classList.remove('typing');
 }
+function keyboardInset(){
+ // Lower corners expand by the perspective factor of the rotated keyboard.
+ const z=keyboard.offsetHeight*.5*Math.sin(24*Math.PI/180);
+ return 7+(split?11:0)+keyboard.offsetWidth*.5*z/(850-z)
+}
 function keyPosition(x,y){
- const k=keyboard;const X=clamp(x,6,Math.max(6,W()-k.offsetWidth-6)),Y=clamp(y,6,Math.max(6,H()-k.offsetHeight-15));
- k.style.left=Math.round(X)+'px';k.style.top=Math.round(Y)+'px';
+ const k=keyboard,inset=keyboardInset();
+ const X=clamp(x,inset,Math.max(inset,W()-k.offsetWidth-inset)),Y=clamp(y,6,Math.max(6,H()-k.offsetHeight-15));
+ k.style.left=Math.round(X)+'px';k.style.top=Math.round(Y)+'px'
+}
+function keyboardWidth(request){
+ const z=keyboard.offsetHeight*.5*Math.sin(24*Math.PI/180);
+ const max=(W()-(split?38:16))*(1-z/850);
+ keyboard.style.width=Math.floor(Math.min(max,request))+'px'
 }
 function floatLayout(reset=false){
  if(!focusField)return;
- const p=focusField.closest('.panel'),tiny=H()<475;
- const safe=H()<380?40:H()<530?49:Math.min(84,H()*.11),gap=tiny?14:29;
- let kw=clamp(Math.min(W()*.91,Math.max(490,H()*1.42)),Math.min(310,W()-18),Math.min(W()-18,660));
- if(lastKeyboard&&lastKeyboard.w===W()&&lastKeyboard.h===H()&&!reset)kw=lastKeyboard.width;
- keyboard.style.width=kw+'px';
- const kh=keyboard.offsetHeight,bottom=H()<440?19:Math.min(105,H()*.095);
- const maxH=H()-safe-kh-bottom-gap;
- let ph=Math.min(p.dataset.id==='notes'?Math.min(H()*.356,350):390,Math.max(80,maxH));
- const pw=Math.min(W()-22,p.dataset.id==='notes'?Math.min(570,Math.max(326,kw*.93)):670);
- const top=Math.max(safe,Math.round((H()-bottom-safe-ph-kh-gap)/2+safe));
- Object.assign(p.style,{width:pw+'px',height:ph+'px',top:top+'px',left:Math.round((W()-pw)/2)+'px'});
- if(lastKeyboard&&lastKeyboard.w===W()&&lastKeyboard.h===H()&&!reset)keyPosition(lastKeyboard.x,lastKeyboard.y);
- else keyPosition((W()-kw)/2,top+ph+gap);
+ const p=focusField.closest('.panel'),saved=!reset&&lastKeyboard?.w===W()&&lastKeyboard.h===H();
+ keyboardWidth(saved?lastKeyboard.width:Math.min(W()*.91,Math.max(490,H()*1.42),660));
+ // Move only the keyboard so the window keeps its user-selected position.
+ if(saved)keyPosition(lastKeyboard.x,lastKeyboard.y);
+ else keyPosition(p.offsetLeft+(p.offsetWidth-keyboard.offsetWidth)/2,p.offsetTop+p.offsetHeight+(H()<475?14:29))
 }
 function startKeys(p){
  let f=p&&$('.field',p);if(!f)return;
  if(focusField===f){endKeys();return}
- endKeys();front(p);recenter();focusField=f;f.inputMode='none';f.blur();shift=false;numeric=false;
+ endKeys();front(p);focusField=f;f.inputMode='none';f.blur();shift=false;numeric=false;
  p.keyStyle=p.style.cssText;if(currentRoom){p.style.translate='';p.style.scale='';p.style.visibility=''}p.classList.add('editing');ui.classList.add('typing');
  tray.hidden=true;keyboard.hidden=false;drawKeys();floatLayout();
  f.focus({preventScroll:true});if(f.value)f.setSelectionRange(f.value.length,f.value.length)
@@ -882,7 +1078,7 @@ function drawKeys(){
 function saveKeysPosition(){lastKeyboard={x:keyboard.offsetLeft,y:keyboard.offsetTop,w:W(),h:H(),width:keyboard.offsetWidth}}
 function adjustKeys(d,x,y){
  let w=d.w;
- if(d.size){w=clamp(d.w+x-d.x,Math.min(306,W()-18),Math.min(W()-d.l-6,860));keyboard.style.width=w+'px'}
+ if(d.size){w=clamp(d.w+x-d.x,Math.min(306,W()-18),Math.min(W()-d.l-6,860));keyboardWidth(w)}
  keyPosition(d.size?d.l:d.l+x-d.x,d.size?d.t:d.t+y-d.y);saveKeysPosition()
 }
 function toggleDwell(){
@@ -911,8 +1107,18 @@ function command(cmd,p,virtual=false){
  if(virtual&&['mrCamera','mrStartTouch','prepareMedia','checkCam','tryHands','tryMotion','pcStart','invite','pcJoin','startRoom','pick','external','capture','download','fullscreen','hand','cam','motion','startHand','startSplit','swap'].includes(cmd)){notify('Tap this control directly to allow device access.');return}
  switch(cmd){
  case 'dismiss':dismiss();break;
+ case 'phoneApps':if(androidShell)location.assign('/phone-apps');break;
+ case 'webxrBrowser':
+  if(androidShell){
+   if(virtual){notify('Tap directly to open the WebXR browser.');break}
+   location.assign('/webxr')
+  }
+  break;
  case 'help':help();break;
- case 'home':endKeys();dismiss();recenter();showDesk(!launcher.hidden&&!!active());break;
+ case 'home':
+  if(launcher.hidden)showPalmMenu();
+  else{endKeys();dismiss();recenter();showDesk(true)}
+  break;
  case 'arrange':switcher();break;
  case 'tile':tile();break;
  case 'recenter':dismiss();if(currentRoom)controls.mrCenter();else recenter();break;
@@ -922,7 +1128,7 @@ function command(cmd,p,virtual=false){
  case 'keyCenter':lastKeyboard=null;floatLayout(true);break;
  case 'keyClose':endKeys();break;
  case 'keyLang':taKeys=!taKeys;numeric=shift=false;drawKeys();break;
- case 'download':{let u=URL.createObjectURL(new Blob([$('textarea',p).value],{type:'text/plain'}));let a=document.createElement('a');a.href=u;a.download='Kichi-OS-Notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
+ case 'download':{if(androidShell){location.assign('/export-note');break}let u=URL.createObjectURL(new Blob([$('textarea',p).value],{type:'text/plain'}));let a=document.createElement('a');a.href=u;a.download='Kichi-OS-Notes.txt';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);break}
  case 'min':hidePanel(p,false);break;
  case 'close':hidePanel(p,true);break;
  case 'max':endKeys();sizeToggle(p);break;
@@ -944,6 +1150,10 @@ function activate(t,virtual=false){
  if(b.disabled)return;
  const d=b.dataset;
  if(d.app)openApp(d.app);
+ else if(d.memory&&virtual){
+  if(d.memory==='pick')notify('Tap Choose photo directly to open your gallery.');
+  else b.click()
+ }
  else if(d.keycalc)calculate(p,d.keycalc);
  else if(d.letter)typeKey(d.letter);
  else if(d.cmd)command(d.cmd,p,virtual)
@@ -987,7 +1197,7 @@ document.addEventListener('keydown',e=>{
  if(e.key.toLowerCase()==='r')currentRoom?returnCenter():recenter();
  if(e.key===' '&&!e.target.closest('button')){e.preventDefault();let p=active();if(p&&$('video,audio',p))command('play',p);else activate(elementAt(W()/2,H()/2),true)}
 });
-showDesk(false);setInterval(tick,1000);
+showDesk(true);setInterval(tick,1000);
 
 ;
 'use strict';
@@ -1057,7 +1267,7 @@ async function onCam(){
  }catch(e){if(my===runCam){offCam();cameraError(e)}return false}
 }
 function settings(){
- dialog('Workspace',choice('deviceCheck','ScanLine','Device check')+choice('connect','MonitorUp','PC link','Wi-Fi')+choice('roomInfo','ScanLine','Mixed reality','WebXR')+choice('swap','SwitchCamera','Camera',useFront?'Front':'Rear')+cameraOptions()+
+ dialog('Workspace',(androidShell?choice('phoneApps','Grid','Phone apps','Android launcher'):'')+choice('deviceCheck','ScanLine','Device check')+choice('connect','MonitorUp','PC link','Wi-Fi')+choice('roomInfo','ScanLine','Mixed reality','WebXR')+choice('swap','SwitchCamera','Camera',useFront?'Front':'Rear')+cameraOptions()+
  choice('hand','Hand','Pinch control',tracking?'On':starting?'Loading':'Off',tracking)+
  choice('motion','Crosshair','Pan with head',motion&&!gaze?'On':'Off',motion&&!gaze)+
  choice('gaze','Eye','Head pointer',gaze?'On':'Off',gaze)+
@@ -1104,7 +1314,7 @@ function projectedHands(hands,t,project=actualPoint){
  const leadMarks=hands[lead],p=now[lead];
  if(lastLead&&t-lastLead.t<190&&Math.hypot(lastLead.x-p[0].x,lastLead.y-p[0].y)>.32*Math.min(W(),H()))resetPoint();
  lastLead={...p[0],t};
- const closing=pinchRatio(p)<(handState?.pressed?.52:.29);
+ const closing=pinchRatio(p)<(handState?.pressed?.48:.34);
  for(let i=0;i<now.length;i++)if(i!==lead)outlineHand(rimCtx,now[i],false,false);
  outlineHand(rimCtx,now[lead],true,closing);
  rimRight.hidden=!split;
@@ -1236,9 +1446,9 @@ async function beginHand(background=false){
  await Promise.race([getDetector(),new Promise((_,fail)=>setTimeout(()=>fail(new Error('timeout')),28000))]);
  if(id!==loadId||!stream)return;
  starting=false;tracking=true;handState=null;
- update();if(background){showPrompt('Hold an open palm for 2 seconds')}else notify('Hold an open palm for 2 seconds. Pinch to select.',3200);sense();
+ update();notify('Hold an open palm for 2 seconds. Pinch to select.',3200);sense();
   }catch(e){if(id===loadId){
- if(background){stopHand();leavePalmGate();notify('Hand controls unavailable. Tap any app or retry with the hand button.',4800)}
+ if(background){stopHand();leavePalmGate();notify('Hand controls unavailable. Tap Apps or retry with the hand button.',4800)}
  else noHand()
  }}
 }
@@ -1262,14 +1472,14 @@ function pointTarget(x,y){
 // new position, so the finger curl itself cannot move or resize the window.
 function samplePointer(a,q,t,r,unit,mode){
  const dt=clamp(t-a.t,8,155), gap=t-a.t;
- const opened=r>.55, shut=r<.30;
+ const opened=r>.48, shut=r<.34;
  if(gap>210){a.armed=a.pressed=false;a.down=a.up=0;a.x=q.x;a.y=q.y}
  if(opened&&!a.pressed)a.armed=true;
  if(!a.pressed){
   a.down=a.armed&&shut?a.down+1:0;
   if(r<.49&&a.armed){if(a.freeze==null)a.freeze=t}else if(opened)a.freeze=null;
- }else a.up=r>.51?a.up+1:0;
- const rise=!a.pressed&&a.down>=2,fall=a.pressed&&a.up>=2;
+ }else a.up=r>.48?a.up+1:0;
+ const rise=!a.pressed&&a.down>=1,fall=a.pressed&&a.up>=2;
  if(rise){a.pressed=true;a.armed=false;a.down=a.up=0;a.ox=a.x-q.x;a.oy=a.y-q.y}
  if(fall){a.pressed=false;a.armed=opened;a.up=a.down=0;a.freeze=null}
  const hold=rise||fall||a.up>0||(!a.pressed&&a.freeze!=null&&t-a.freeze<210);
@@ -1326,24 +1536,39 @@ function showPoint(a){
  dot.hidden=false;dot.classList.toggle('pressed',a.pressed)
 }
 
-function trackMarks(m,t,project=actualPoint,spatialPick=null){
- if(!currentRoom&&(palmStep(m,t)||waitingPalm)){
+// A brief tracking interruption can lose the open-finger frame.
+// Recover only on a visible launcher button, never on a window action.
+function gridButton(el){
+ return !launcher.hidden&&sheet.hidden&&el?.dataset?.app&&launcher.contains(el)&&
+  !el.disabled&&!el.closest('[hidden]')&&el.getClientRects().length?el:null
+}
+function gridPinch(a,hit,r,t){
+ const icon=gridButton(hit);
+ if(!icon||r>=.34||a.pressed){a.pending=null;return false}
+ if(a.pending!==icon){a.pending=icon;a.since=t;return false}
+ if(t-a.since<90)return false;
+ a.pending=null;a.pressed=true;a.armed=false;a.down=a.up=0;
+ return true
+}
+function trackMarks(m,t,project=actualPoint,spatialPick=null,nativeRatio=null){
+ if(!currentRoom&&(palmStep(m,t)||(waitingPalm&&(promptPalm.hidden||$('span',promptPalm).textContent!=='App grid')))){
   const before=handReady;resetPoint();handReady=!!m;if(before!==handReady)update();return
  }
  if(!m){
   if(checkRun)checkRun.closed=false;
   resetHoverKey();
-  if(handState){handState.down=0;handState.freeze=null}
+  if(handState){handState.down=0;handState.freeze=null;handState.pending=null}
   if(handState&&t-handState.t>165){resetPoint();update()}
   return
  }
- const pts=m.map(project),q=pts[8],unit=Math.max(200,Math.min(W(),H()));
+ const pts=nativeRatio==null?m.map(project):null,q=pts?pts[8]:project(m),unit=Math.max(200,Math.min(W(),H()));
  if(!Number.isFinite(q.x+q.y)||q.x< -16||q.x>W()+16||q.y< -16||q.y>H()+16){resetPoint();return}
  q.x=clamp(q.x,2,W()-2);q.y=clamp(q.y,2,H()-2);
  if(handState&&t-handState.t>215)resetPoint();
  if(!handReady){handReady=true;update()}
  const a=handState??=newPointer(q,t);
- const {rise,fall}=samplePointer(a,q,t,pinchRatio(pts),unit,tune);
+ const ratio=nativeRatio??pinchRatio(pts);
+ let {rise,fall}=samplePointer(a,q,t,ratio,unit,tune);
  a.x=clamp(a.x,1,W()-1);a.y=clamp(a.y,1,H()-1);
  showPoint(a);
  if(checkRun){
@@ -1353,12 +1578,20 @@ function trackMarks(m,t,project=actualPoint,spatialPick=null){
  }
  if(drag&&!drag.hand)return;
  const hit=pointTarget(a.x,a.y);
+ if(gridPinch(a,hit,ratio,t)){
+  rise=true;a.ox=a.x-q.x;a.oy=a.y-q.y;showPoint(a)
+ }
+ if(!a.pressed&&gridButton(hit)){a.icon=hit;a.iconTime=t}
+ else if(!a.pressed&&ratio>.48)a.icon=null;
+ const locked=rise&&t-a.iconTime<320&&gridButton(a.icon);
+ const selected=locked||hit;
+ if(rise||fall)a.icon=null;
  const alreadyTyped=dwellTyping&&hit===hoverKey&&hoverFired;
  handType(hit,t,a.pressed);
- if(rise&&t-a.last>235&&!alreadyTyped){
+ if(rise&&(gridButton(selected)||t-a.last>235)&&!alreadyTyped){
   a.last=t;
-  if(hit?.matches('[data-move],[data-size]')&&startDrag(hit,a.x,a.y)){drag.hand=true}
-  else if(hit){front(hit.closest('.panel'));activate(hit,true)}
+  if(selected?.matches('[data-move],[data-size]')&&startDrag(selected,a.x,a.y)){drag.hand=true}
+  else if(selected){front(selected.closest('.panel'));activate(selected,true)}
   else if(spatialPick)spatialPick(a.x,a.y)
  }
  if(a.pressed&&drag?.hand)moveDrag(a.x,a.y);
@@ -1418,7 +1651,7 @@ function orient(e){
  latestPose={heading,up};if(!firstPose)firstPose=latestPose;
  const da=heading-firstPose.heading;
  angX=Math.atan2(Math.sin(da),Math.cos(da));angY=up-firstPose.up;
- if(!gaze){
+ if(!gaze||split){
  let f=clamp(W()*.86,300,1400);
  dx+=.52*(clamp(-angX*f,-W()*.98,W()*.98)-dx);
  dy+=.52*(clamp(angY*f,-H()*.85,H()*.85)-dy);
@@ -1447,7 +1680,7 @@ function gazeLoop(t){
 requestAnimationFrame(gazeLoop);
 function splitInfo(){
  if(split){toggleSplit(false);return}
- dialog('Mobile VR Box','<p>Use a phone in <strong>landscape</strong>. Open a local video or Notes first, then put the phone in the viewer. Keep the rear camera clear.</p><p>Both eyes see the same picture. This viewer has no depth sensing or room anchors. Online frames and screen sharing need single view.</p><p><strong>Stay seated.</strong> Camera video can lag. Remove the headset before standing or moving.</p><div class="flow">'+button('startSplit','Goggles','Enter split view','primary',true)+button('dismiss','','Cancel','tool',true)+'</div>'+choice('roomInfo','ScanLine','Use tracked room mode','WebXR'))
+ dialog('Mobile VR Box','<p>Use a phone in <strong>landscape</strong>. Open a local video or Notes first, then put the phone in the viewer. Keep the rear camera clear.</p><p>Virtual panels have binocular disparity for simulated depth. The camera background is monoscopic; this viewer has no depth sensing or room anchors. Online frames and screen sharing need single view.</p><p><strong>Stay seated.</strong> Camera video can lag. Remove the headset before standing or moving.</p><div class="flow">'+button('startSplit','Goggles','Enter split view','primary',true)+button('dismiss','','Cancel','tool',true)+'</div>'+choice('roomInfo','ScanLine','Use tracked room mode','WebXR'))
 }
 function mirrorCamera(){
  const r=$('.feed',right);if(stream&&split){r.srcObject=stream;r.play().catch(()=>notify('Tap Exit VR and restart camera.'))}else r.srcObject=null
@@ -1476,10 +1709,11 @@ function syncMirror(t){
  let w=Math.min(1024,v.videoWidth),h=Math.round(w*v.videoHeight/v.videoWidth);
  if(c.width!==w||c.height!==h){c.width=w;c.height=h}c.getContext('2d').drawImage(v,0,0,w,h)
  }
+ let mp=panels.get('memories'),mc=other.querySelector('.memoryCanvas');if(mp?.memoryPaint&&mc&&!mp.hidden&&!desk.hidden)mp.memoryPaint(mc,.32);
  other.classList.toggle('typing',ui.classList.contains('typing'));for(let name of ['.world','.spot','.sight','.keyboard']){let a=$(name,ui),b=$(name,other);if(b)b.style.cssText=a.style.cssText}
  for(let p of panels.values()){let b=$('[data-id="'+p.dataset.id+'"]',other);if(!b)continue;b.style.cssText=p.style.cssText}
  let replicas=all('input,textarea',other);
- all('input,textarea',ui).forEach((el,i)=>{if(replicas[i]){replicas[i].value=el.value;replicas[i].scrollTop=el.scrollTop}});
+ all('input,textarea',ui).forEach((el,i)=>{if(replicas[i]&&el.type!=='file'){replicas[i].value=el.value;replicas[i].scrollTop=el.scrollTop}});
  lastSync=t
  }
  requestAnimationFrame(syncMirror)
@@ -1496,7 +1730,7 @@ function toggleSplit(on){
  if(!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(()=>fullscreenViaVR=true).catch(()=>{});
  }else if(fullscreenViaVR&&document.fullscreenElement){document.exitFullscreen().catch(()=>{});fullscreenViaVR=false}
  split=on;document.body.classList.toggle('split',split);right.hidden=!split;$('.vr-exit').hidden=!split;
- mirrorCamera();reflow();
+ mirrorCamera();reflow();panels.get('memories')?.refreshMemory?.();
  if(on){for(const p of panels.values())if(!p.hidden){const [,,w,h]=apps[p.dataset.id];limit(p,(W()-w)/2,(H()-h)/2-19,w,h)}}
  update();
  if(on){dirty=true;requestAnimationFrame(syncMirror);notify('Stay seated · Exit VR at the top',2700)}
@@ -1505,6 +1739,7 @@ function toggleSplit(on){
 function reflow(){
  if(split&&innerWidth<innerHeight){toggleSplit(false);return}
  if(split)document.body.style.setProperty('--ratio',clamp(innerWidth/2/660,.48,.92));
+ if(!launcher.hidden&&!roomPins.has(launcher))launcher.style.left=launcher.style.top='';
  recenter();clearOutline();for(let p of panels.values())if(!p.hidden&&p!==focusField?.closest('.panel'))fit(p,true);if(focusField)floatLayout();
  dirty=true
 }
@@ -1512,7 +1747,7 @@ let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(reflow,130)
 document.addEventListener('fullscreenchange',()=>{if(split&&fullscreenViaVR&&!document.fullscreenElement){fullscreenViaVR=false;toggleSplit(false)}});
 addEventListener('pagehide',()=>{offCam();stopMotion();for(const p of panels.values())p.source?.getTracks().forEach(t=>t.stop())});
 Object.assign(controls,{
- settings,hand:handInfo,startHand:beginHand,split:splitInfo,startSplit:async()=>{toggleSplit(true);if(!split)return;if(!motion)await enableMotion(true);if(!tracking&&!starting)await beginHand(true)},
+ settings,hand:handInfo,startHand:beginHand,split:splitInfo,startSplit:async()=>{toggleSplit(true);if(!split)return;if(!motion)await enableMotion(false);showDesk(true);if(!tracking&&!starting)await beginHand(true)},
  screen:()=>openApp('share'),retry:()=>{dismiss();onCam()},
  cam:()=>{dismiss();if(stream){offCam();stopMotion();notify('Camera off')}else onCam()},
  swap:async()=>{dismiss();let on=tracking,frontNext=!useFront;offCam();useFront=frontNext;if(await onCam()&&on)beginHand()},
@@ -1711,7 +1946,9 @@ function roomInfo(){
  function render(ok){
  if(!target.isConnected)return;
  target.innerHTML=ok?'<button class="mrOption tracked" data-cmd="startRoom">'+mrLogo+'<span><strong>Enter mixed reality</strong><small>Keep windows in your room. Use Place to attach one to a detected surface. Touch works if hands are unavailable.</small></span></button><button class="mrPlain" data-cmd="mrStartTouch">Use WebXR without camera hand detection</button>':
- '<div class="mrNo">'+mrLogo+'<span><strong>Room tracking unavailable</strong><small>For WebXR, use Chrome on an ARCore phone. Try camera controls below.</small></span></div>';
+ (androidShell?
+ '<button class="mrOption" data-cmd="webxrBrowser">'+mrLogo+'<span><strong>Try WebXR in browser</strong><small>Room tracking needs a compatible browser and phone. Choose Camera + hands to stay in this app.</small></span></button>':
+ '<div class="mrNo">'+mrLogo+'<span><strong>Room tracking unavailable</strong><small>For WebXR, use Chrome on an ARCore phone. Try camera controls below.</small></span></div>');
  }
  if(!support)return render(false);
  navigator.xr.isSessionSupported('immersive-ar').then(render).catch(()=>render(false))
@@ -1720,11 +1957,10 @@ async function startCameraDesk(){
  if(currentRoom||roomStarting)return;
  dismiss();endKeys();leavePalmGate();if(split)toggleSplit(false);
  if(useFront)offCam();useFront=false;
- if(!motion&&window.DeviceOrientationEvent)enableMotion(true);
- launcher.style.left=launcher.style.top='';showDesk(false);recenter();
+ launcher.style.left=launcher.style.top='';showDesk(true);recenter();
  if(!await onCam()){stopMotion();return}
  if(!tracking&&!starting)await beginHand();
- if(stream&&tracking)notify('Point with one finger. Pinch to select.',3000)
+ if(stream&&tracking)notify('Hold an open palm for 2 seconds, then point and pinch. Or tap Apps.',4000)
 }
 Object.assign(controls,{mrCamera:startCameraDesk,mrStartTouch:()=>{askForHands=false;enterRoom()}});
 
@@ -1732,10 +1968,18 @@ Object.assign(controls,{xrApps,xrRoom:()=>showRoomView(true),xrLeave,xrEnd,prepa
 // Use the same artwork and order as the phone launcher for the spatial menu.
 const spatialKeys=Object.keys(motif);
 const spatialIcons=new Map();
+// Room rendering and ray picking share one layout in the 960 × 620 texture.
+const appCols=3,appRows=Math.ceil(spatialKeys.length/appCols);
+const cellW=960/appCols,cellH=484/appRows;
+function spatialAppAt(u,v){
+ const x=960*u,y=620*v-60;
+ if(!(x>=0&&x<960&&y>=0&&y<484))return null;
+ return spatialKeys[Math.floor(y/cellH)*appCols+Math.floor(x/cellW)]||null
+}
 function paintSpatialApps(ctx,p){
- ctx.textAlign='center';ctx.font='500 33px sans-serif';
+ ctx.textAlign='center';ctx.font='500 25px sans-serif';
  for(const [i,k] of spatialKeys.entries()){
- const x=120+240*(i%4),y=i<4?158:400;
+ const x=(i%appCols+.5)*cellW,y=60+(Math.floor(i/appCols)+.5)*cellH-16;
  const item=$('[data-app="'+k+'"] .bubble',launcher);
  let img=spatialIcons.get(k);
  if(!img){
@@ -1748,9 +1992,9 @@ function paintSpatialApps(ctx,p){
  const colors=item.style.backgroundImage.match(/rgb\([^)]+\)|#[\da-f]+/gi)||['#195489','#3d7eaa'];
  const fill=ctx.createLinearGradient(x-45,y-69,x+42,y+69);
  colors.forEach((c,j)=>fill.addColorStop(j/(colors.length-1||1),c));
- ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,74,0,2*Math.PI);ctx.fill();
- if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-70,y-70,140,140);
- ctx.fillStyle='#f6f9fe';ctx.fillText(apps[k][0],x,y+118,225)
+ ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,52,0,2*Math.PI);ctx.fill();
+ if(img.complete&&img.naturalWidth)ctx.drawImage(img,x-50,y-50,100,100);
+ ctx.fillStyle='#f6f9fe';ctx.fillText(apps[k][0],x,y+79,cellW-18)
  }
 }
 
@@ -1870,9 +2114,9 @@ async function enterRoom(){
  };
  if(overlay){
  ui.classList.add('xrApps');ui.append(rim);renderDock();
- if(resume&&active()&&!desk.hidden){showRoomView(false);update()}else xrApps();
+ showRoomView(false);showDesk(true);
  reflow();
- notify('Open an app, then tap Place to position it.',3000);
+ notify('Tap Apps or hold an open palm for 2 seconds with hand tracking.',3400);
  }
  const dotPlane={canvas:canvasOf(64,64)};let ctx=dotPlane.canvas.getContext('2d');
  ctx.beginPath();ctx.arc(32,32,22,0,2*Math.PI);ctx.fillStyle='white';ctx.fill();ctx.lineWidth=6;ctx.strokeStyle='#28483f';ctx.stroke();renderer.upload(dotPlane);
@@ -1892,9 +2136,10 @@ async function enterRoom(){
  if(move){move.redraw=true;move=null;return}
  if(!pick)return;
  const {u,v,p}=pick;p.redraw=true;
- if(p.name==='Apps'&&v>=60/620&&v<.876){
- const key=spatialKeys[(v<302/620?0:4)+Math.min(3,Math.floor(u*4))];
- openApp(key);return
+ if(p.name==='Apps'&&v>=60/620&&v<544/620){
+ const key=spatialAppAt(u,v);
+ if(key)openApp(key);
+ return
  }
  if(v<.876){
  let m=viewPose.transform.matrix,orig=g.pos(m),delta=g.unit(g.add(p.c,orig,-1));
@@ -1954,7 +2199,7 @@ function cameraResult(out,t){
  let lead=marks[0];
  try{lead=projectedHands(marks,t,projectFinger)}catch{clearOutline()}
  if(lead)lastSeen=t;
- if(!placeTarget&&sheet.hidden&&!drag&&xrPalm(openPalm2d(lead,W(),H()),t,lead?.[0]).fire){resetPoint();offerApps();return}
+ if(launcher.hidden&&!placeTarget&&sheet.hidden&&!drag&&xrPalm(openPalm2d(lead,W(),H()),t,lead?.[0]).fire){resetPoint();xrApps();placeByHand(lead,projectFinger);return}
  trackMarks(lead,t,projectFinger,(x,y)=>{
   if(inRoomView()&&sheet.hidden){const hit=rayFromScreen(x,y);if(hit||move)applyPick(hit)}
  });
@@ -1967,8 +2212,13 @@ function handOff(msg){
 function trackXR(t,f){
  if(!overlay)return;
  if(Array.from(session.inputSources).some(i=>i.hand)){
+  if(!launcher.hidden&&sheet.hidden&&!placeTarget&&!inRoomView()&&f.getJointPose){
+   const point=nativeGridPoint(f,session,space,viewPose.views[0]);
+   trackMarks(point,t,p=>({x:p.x,y:p.y}),null,point?.ratio);
+   return
+  }
   handOff('Headset hand controls');
-  if(sheet.hidden&&f.getJointPose)try{const hand=readXRHand(f,session,space);if(xrPalm(!!hand,t,hand).fire)offerApps()}catch{}
+  if(launcher.hidden&&!placeTarget&&sheet.hidden&&f.getJointPose)try{const hand=readXRHand(f,session,space);if(xrPalm(!!hand,t,hand).fire)xrApps()}catch{}
   return
  }
  const v=viewPose.views[0];
@@ -2183,7 +2433,7 @@ async function joinLink(){
  }catch{linkError(l,'Pairing failed. Check the code and Wi-Fi, then create a new code.')}
 }
 function tamil(){
- dialog('Kichi OS · Tanglish','<p><strong>Camera</strong> on pannunga. Room theriyum. Apps button-la Notes, Cinema rendu open panni, title bar-a pidichu nagarthalaam.</p><p><strong>Hand</strong> icon-a tap panni Enable hands kudunga. Aalkaatti viral-a kaatti, kattai viraloda serthu pinch pannunga. Mela keyboard icon-a tap pannunga. White bar-a pidichu keyboard-a nagarthunga. Hold on panni oru key mela viralai konjam neram vechaa type aagum.</p><p><strong>PC link</strong> rendu device-layum Settings-la irukkum. Same Wi-Fi use pannunga. PC-la oru tab-a share panni, phone-la code type pannunga.</p><p><strong>YouTube</strong> video link-a single view-la paste pannunga. VR Box-la YouTube paakka PC link moolama browser tab-a share pannunga. Sound PC-la varum.</p><p><strong>VR Box</strong> use panna phone-a landscape-la vainga. Back camera cover aaga koodadhu. Lens distance-a adjust pannunga. Settings-la Head pointer on panna thalaiya thiruppi select pannalaam. Ukkaandhu mattum use pannunga. Thalai suthina udane headset-a kalattunga.</p>'+choice('dismiss','Check','Seri'))
+ dialog('Kichi OS · Tanglish','<p><strong>Camera</strong> on pannunga. Room theriyum. Apps button-la Notes, Cinema rendu open panni, title bar-a pidichu nagarthalaam.</p><p><strong>Hand</strong> icon-a tap panni Enable hands kudunga. 2 seconds kaiya thirandhu kaattunga. Grid vandhadhum app mela point panni thumb-um index finger-um serthu pinch pannunga. Kai detect aagala na keezha Apps-a tap pannunga. Mela keyboard icon-a tap pannunga. White bar-a pidichu keyboard-a nagarthunga. Hold on panni oru key mela viralai konjam neram vechaa type aagum.</p><p><strong>Spatial Memories AI</strong> open panni Choose photo → Generate AI depth tap pannunga. Mudhal thadavai model download aagum. Photo mela viral-a nagarthi depth effect paakkalaam.</p><p><strong>PC link</strong> rendu device-layum Settings-la irukkum. Same Wi-Fi use pannunga. PC-la oru tab-a share panni, phone-la code type pannunga.</p><p><strong>YouTube</strong> video link-a single view-la paste pannunga. VR Box-la YouTube paakka PC link moolama browser tab-a share pannunga. Sound PC-la varum.</p><p><strong>VR Box</strong> use panna phone-a landscape-la vainga. Back camera cover aaga koodadhu. Lens distance-a adjust pannunga. Settings-la Head pointer on panna thalaiya thiruppi select pannalaam. Ukkaandhu mattum use pannunga. Thalai suthina udane headset-a kalattunga.</p>'+choice('dismiss','Check','Seri'))
 }
 Object.assign(controls,{connect,pcStart:startLink,pcJoin:joinLink,endLink:()=>endLink(),tamil});
 addEventListener('pagehide',()=>endLink());
@@ -2332,6 +2582,24 @@ function projectRoom(view,w,h){
   el.style.scale=String(scale)
  }
 }
+function nativeGridPoint(frame,session,space,view){
+ if(!view)return null;
+ const inv=view.transform.inverse.matrix,P=view.projectionMatrix;
+ for(const src of session.inputSources){
+  if(!src.hand)continue;
+  const joint=name=>{const j=src.hand.get(name);return j&&frame.getJointPose(j,space)?.transform.position};
+  const tip=joint('index-finger-tip'),thumb=joint('thumb-tip');
+  const i=joint('index-finger-phalanx-proximal'),p=joint('pinky-finger-phalanx-proximal');
+  if(!tip||!thumb||!i||!p)continue;
+  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+  const coord=k=>inv[k]*tip.x+inv[k+4]*tip.y+inv[k+8]*tip.z+inv[k+12];
+  const z=-coord(2),span=dist(i,p);
+  if(z<.03||span<.025)continue;
+  const x=W()*(1+P[0]*coord(0)/z-P[8])/2,y=H()*(1-P[5]*coord(1)/z+P[9])/2;
+  if(x>=0&&x<W()&&y>=0&&y<H())return {x,y,ratio:dist(tip,thumb)/span}
+ }
+ return null
+}
 function readXRHand(frame,session,space){
  if(!frame.getJointPose)return null;
  for(const source of session.inputSources){
@@ -2355,12 +2623,16 @@ function updateDirection(){
  if(pinDirection.textContent!==label)pinDirection.textContent=label
 }
 controls.pinDirection=()=>enableMotion(false);
-function placeByHand(m){
+function placeByHand(m,project=actualPoint){
  launcher.style.left='';launcher.style.top='';
- if(!m||!stream||split||W()<280)return;
- const q=actualPoint(m[9]),a=launcher.offsetWidth/2,b=launcher.offsetHeight/2;
- if(H()<2*b+200)return;
- const x=clamp(q.x,a+7,W()-a-7),y=clamp(q.y-b-36,b+107,H()-b-104);
+ if(!m||(!stream&&!currentRoom)||W()<220)return;
+ const q=project(m[9]),a=launcher.offsetWidth/2,b=launcher.offsetHeight/2;
+ if(H()<2*b+20)return;
+ const short=H()<=540;
+ const above=short?52:(!split&&stream&&!currentRoom?Math.max(68,H()*.1)+86:106);
+ const below=short?66:Math.max(106,H()*.045+79);
+ const x=clamp(q.x,a+7,W()-a-7);
+ const y=H()<2*b+above+below?H()*.48:clamp(q.y-b-24,b+above,H()-b-below);
  launcher.style.left=(x*100/W())+'%';launcher.style.top=(y*100/H())+'%'
 }
 updateDirection();
@@ -2431,13 +2703,13 @@ function palmStep(m,t){
   }
   observePalm(false,t);palmIndicator.hidden=true;return false
  }
- if(currentRoom||checkRun||!sheet.hidden||drag||(!waitingPalm&&!launcher.hidden)||!promptPalm.hidden){
+ if(currentRoom||checkRun||!sheet.hidden||drag||!launcher.hidden){
  observePalm(false,t);palmIndicator.hidden=true;return false
  }
  const open=openPalm2d(m,cam.videoWidth,cam.videoHeight);
  const status=observePalm(open,t,m?.[0]);
  if(!open){palmIndicator.hidden=true;return false}
- if(status.fire){releaseRequired=true;offerApps();return true}
+ if(status.fire){releaseRequired=true;showPalmMenu(m);return true}
  if(status.progress>0){
  const pos=actualPoint(m[9]);
  palmIndicator.style.left=clamp(pos.x,38,W()-38)+'px';
@@ -2450,10 +2722,29 @@ function palmStep(m,t){
  return true
 }
 
+if(androidShell){
+ // Back peels away one layer at a time before returning to the Android launcher.
+ window.kichiBack=()=>{
+  if(!sheet.hidden)dismiss();
+  else if(focusField)endKeys();
+  else if(!launcher.hidden)command('home');
+  else if(split)toggleSplit(false);
+  else if(currentRoom)xrLeave();
+  else if(active())hidePanel(active(),false);
+  else if(stream){offCam();stopMotion()}
+  else return false;
+  return true
+ };
+ window.kichiPause=()=>{
+  if(stream||starting){offCam();notify('Camera paused. Tap Hand to restart.')}
+  if(motion)stopMotion();
+  all('video,audio',desk).forEach(el=>el.pause())
+ }
+}
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){resetPoint();clearOutline();observePalm(false,performance.now());palmIndicator.hidden=true}
 });
-showDesk(false);
+showDesk(true);
 
 </script>
 </body>
