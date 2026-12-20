@@ -126,11 +126,73 @@
       "url": "https://gemini.google.com",
       "mode": "web",
       "externalFallback": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "JioHotstar",
+      "url": "https://www.hotstar.com",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "ZEE5",
+      "url": "https://www.zee5.com",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "Netflix",
+      "url": "https://www.netflix.com",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "Prime Video",
+      "url": "https://www.primevideo.com",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "SonyLIV",
+      "url": "https://www.sonyliv.com",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "Sun NXT",
+      "url": "https://www.sunnxt.com",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
+    },
+    {
+      "category": "Entertainment",
+      "name": "Aha",
+      "url": "https://www.aha.video",
+      "mode": "native-preferred",
+      "externalFallback": true,
+      "providerSubscriptionApplies": true
     }
   ],
   "weather": {
     "endpoint": "https://api.open-meteo.com/v1/forecast",
     "requiresKey": false
   },
-  "notes": "Catalog only; native integration pending. Third-party login, subscriptions and embedded browser support vary."
+  "notes": "Catalog only; native integration pending. Third-party login, subscriptions and embedded browser support vary.",
+  "policy": {
+    "workspaceFee": "none planned",
+    "providerAuthentication": "required where applicable",
+    "respectDRM": true,
+    "allowExternalLaunch": true
+  }
 }
